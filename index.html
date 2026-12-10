@@ -2048,7 +2048,8 @@
                         if(initData.logs) {
                             localStorage.setItem('kp_cached_logs', JSON.stringify(initData.logs));
                             currentLogs = initData.logs;
-                            renderMyLogList();
+                            hasLoadedMyLogs = true;
+                            myLogsLastFetch = Date.now();
                         }
                     }
                     if (myLat !== 0) {
@@ -2071,20 +2072,21 @@
                 .then(r=>r.json()).then(d => {
                     if(d.status === 'success') {
                         applyInitData(d);
-                        renderDashboard(d.dashboard);
-                        if(d.logs) {
-                            currentLogs = d.logs;
-                            renderMyLogList();
-                            updateCheckInButtons();
+                        dashboardLastFetch = Date.now();
+                        if (d.all_users && Array.isArray(d.all_users)) {
+                            globalAllUsers = d.all_users;
                         }
                         let sel = document.getElementById('hrCalUserSelect'); 
-                        sel.innerHTML = '<option value="">-- เลือกพนักงาน --</option>'; 
-                        if(d.users) d.users.forEach(u => { 
-                            if(u[0]) {
-                                let displayName = u[3] ? u[3] : u[0];
-                                sel.innerHTML += `<option value="${displayName}">${displayName}</option>`; 
-                            }
-                        });
+                        if (sel) {
+                            let opts = ['<option value="">-- เลือกพนักงาน --</option>'];
+                            if(d.users) d.users.forEach(u => { 
+                                if(u[0]) {
+                                    let displayName = u[3] ? u[3] : u[0];
+                                    opts.push(`<option value="${displayName}">${displayName}</option>`); 
+                                }
+                            });
+                            sel.innerHTML = opts.join('');
+                        }
                     }
                 }).catch(err => console.error("HR load error:", err));
             }
