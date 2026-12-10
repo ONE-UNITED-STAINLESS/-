@@ -815,7 +815,7 @@
         <div id="emp-tab-approvals" class="hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: var(--dark);">📑 ศูนย์พิจารณาและอนุมัติคำขอ (ลูกทีมในสังกัด)</h3>
-                <button class="btn-grey" onclick="loadRequests()" style="width: auto; padding: 6px 12px; font-size: 12px; margin: 0;">🔄 รีเฟรชข้อมูล</button>
+                <button class="btn-grey" onclick="loadRequests(false, true)" style="width: auto; padding: 6px 12px; font-size: 12px; margin: 0;">🔄 รีเฟรชข้อมูล</button>
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px;">
@@ -2220,7 +2220,7 @@
             document.getElementById('emp-tab-checkin').classList.remove('hidden'); 
             document.getElementById('btnEmpTabCheckin').classList.add('active'); 
             if(!videoStream) startCamera(); 
-            setTimeout(() => { if(empMapObj) empMapObj.invalidateSize(); }, 200); 
+            if(empMapObj) requestAnimationFrame(() => empMapObj.invalidateSize()); 
         }
         else if(tab === 'history') { 
             document.getElementById('emp-tab-history').classList.remove('hidden'); 
@@ -2246,6 +2246,7 @@
     }
 
     let globalAllUsers = [];
+    let lastHrEmpDropdownSig = '';
 
     function populateHrEmpSelectDropdown() {
         let selectEl = document.getElementById('hrEmpSelectForReq');
@@ -2277,15 +2278,22 @@
 
     function renderHrEmpDropdownOptions(selectEl) {
         if (!selectEl) return;
-        selectEl.innerHTML = `<option value="">-- ยื่นให้ตนเอง (${currentRealName || currentUser}) --</option>`;
         let list = (globalAllUsers && globalAllUsers.length > 0) ? globalAllUsers : (availableApprovers || []);
+        let sig = currentUser + '|' + list.length + '|' + (list[0] ? list[0].username : '');
+        if (sig === lastHrEmpDropdownSig && selectEl.options.length > 1) return;
+        lastHrEmpDropdownSig = sig;
+
+        let currentVal = selectEl.value;
+        let opts = [`<option value="">-- ยื่นให้ตนเอง (${currentRealName || currentUser}) --</option>`];
         list.forEach(u => {
             let uName = u.username;
             let rName = u.realname || uName;
             if (uName && uName !== currentUser) {
-                selectEl.innerHTML += `<option value="${uName}">👤 ${rName} (${uName})</option>`;
+                opts.push(`<option value="${uName}">👤 ${rName} (${uName})</option>`);
             }
         });
+        selectEl.innerHTML = opts.join('');
+        if (currentVal) selectEl.value = currentVal;
     }
 
     function toggleReqForm() {
