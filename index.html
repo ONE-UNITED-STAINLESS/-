@@ -2914,25 +2914,34 @@
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams(params) }).then(r=>r.json()).then(d => { 
             document.getElementById('reqMsg').innerText = "✅ ส่งคำขอสำเร็จ!"; 
             if (type) clearSelectedFiles(type);
-            loadMyRequests(); 
+            loadMyRequests(true); 
             refreshInitData(); 
             setTimeout(() => { document.getElementById('reqMsg').innerText = ""; }, 4000); 
         }); 
     }
 
-    function loadMyRequests() {
-        let tb = document.getElementById('tb-my-reqs'); tb.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--gray);">กำลังโหลดสถานะ...</td></tr>';
+    function loadMyRequests(force = false) {
+        let tb = document.getElementById('tb-my-reqs');
+        if (!force && hasLoadedMyReqs && myReqsLastFetch && (Date.now() - myReqsLastFetch < 30000)) return;
+        if (!hasLoadedMyReqs) {
+            tb.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--gray);">กำลังโหลดสถานะ...</td></tr>';
+        }
         
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_my_requests', username: currentUser}) }).then(r=>r.json()).then(d => {
-            tb.innerHTML = '';
+            hasLoadedMyReqs = true;
+            myReqsLastFetch = Date.now();
             let timeLogs = d.time || [];
             let leaveLogs = d.leave || [];
             let otherLogs = d.other || [];
 
-            if(timeLogs.length === 0 && leaveLogs.length === 0 && otherLogs.length === 0) { tb.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--gray);">ไม่มีประวัติการส่งคำขอ</td></tr>'; return; }
+            if(timeLogs.length === 0 && leaveLogs.length === 0 && otherLogs.length === 0) {
+                tb.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--gray);">ไม่มีประวัติการส่งคำขอ</td></tr>';
+                return;
+            }
             
+            let rowsHtml = [];
             // นำข้อมูลใหม่ล่าสุดขึ้นก่อน
-            timeLogs.reverse().forEach(i => { 
+            [...timeLogs].reverse().forEach(i => { 
                 let statusText = i[8] === 'Approved' ? 'อนุมัติแล้ว' : (i[8] === 'Rejected' ? 'ไม่อนุมัติ' : 'รอตรวจสอบ'); 
                 let appBy = i[11] || i[10] || 'HR';
                 let appBadge = i[8] === 'Approved' ? `<br><span style="font-size:9px; color:#166534; font-weight:600;">(โดย: ${appBy})</span>` : (i[8] === 'Rejected' ? `<br><span style="font-size:9px; color:#991b1b; font-weight:600;">(โดย: ${appBy})</span>` : '');
@@ -2941,15 +2950,15 @@
                 if(imgUrl === i[6]) reason = i[5] ? i[5] : '-';
                 let imgHtml = imgUrl ? `<button onclick="openImageModal('${imgUrl}')" style="cursor:pointer; border:none; background:#eef2f6; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:9px; color:var(--dark); font-weight:600; display:inline-block; margin-top:3px;">🖼️ ดูรูป/เอกสาร</button>` : '';
 
-                tb.innerHTML += `<tr>
+                rowsHtml.push(`<tr>
                     <td style="padding:6px 4px; font-size:11px;"><b style="color:var(--dark);">แก้ไขเวลา</b><br><span style="font-size:10px; color:#64748b;">${i[3]}</span></td>
                     <td style="padding:6px 4px; font-size:11px; line-height:1.3;"><span style="color:#1e293b; font-weight:600;">${i[4]}</span><br><span style="font-size:10px; color:#64748b;">เหตุผล: ${reason}</span><br>${imgHtml}</td>
                     <td style="padding:6px 4px; font-size:10px; color:#475569; white-space:nowrap;">${i[1].split(' ')[0]}</td>
                     <td style="padding:6px 4px; text-align:center;"><span class="status-${i[8]}" style="font-size:10px; padding:2px 6px; border-radius:10px; display:inline-block;">${statusText}</span>${appBadge}</td>
-                </tr>`; 
+                </tr>`); 
             });
 
-            leaveLogs.reverse().forEach(i => { 
+            [...leaveLogs].reverse().forEach(i => { 
                 let statusText = i[10] === 'Approved' ? 'อนุมัติแล้ว' : (i[10] === 'Rejected' ? 'ไม่อนุมัติ' : 'รอตรวจสอบ'); 
                 let appBy = i[13] || i[12] || 'HR';
                 let appBadge = i[10] === 'Approved' ? `<br><span style="font-size:9px; color:#166534; font-weight:600;">(โดย: ${appBy})</span>` : (i[10] === 'Rejected' ? `<br><span style="font-size:9px; color:#991b1b; font-weight:600;">(โดย: ${appBy})</span>` : '');
@@ -2957,34 +2966,34 @@
                 let imgUrl = isValidImageUrl(i[8]) ? i[8] : (isValidImageUrl(i[9]) ? i[9] : null);
                 let imgHtml = imgUrl ? `<button onclick="openImageModal('${imgUrl}')" style="cursor:pointer; border:none; background:#eef2f6; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:9px; color:var(--dark); font-weight:600; display:inline-block; margin-top:3px;">🖼️ ดูรูป/เอกสาร</button>` : '';
 
-                tb.innerHTML += `<tr>
+                rowsHtml.push(`<tr>
                     <td style="padding:6px 4px; font-size:11px;"><b style="color:var(--dark);">ลางาน</b><br><span style="font-size:10px; color:#64748b;">${i[3]}</span></td>
                     <td style="padding:6px 4px; font-size:11px; line-height:1.3;"><span style="color:#1e293b; font-weight:600;">${i[4]} ถึง ${i[5]}</span><br><span style="font-size:10px; color:#64748b;">เหตุผล: ${reason}</span><br>${imgHtml}</td>
                     <td style="padding:6px 4px; font-size:10px; color:#475569; white-space:nowrap;">${i[1].split(' ')[0]}</td>
                     <td style="padding:6px 4px; text-align:center;"><span class="status-${i[10]}" style="font-size:10px; padding:2px 6px; border-radius:10px; display:inline-block;">${statusText}</span>${appBadge}</td>
-                </tr>`; 
+                </tr>`); 
             });
 
-            otherLogs.reverse().forEach(i => {
+            [...otherLogs].reverse().forEach(i => {
                 let statusText = i.hr_status === 'Approved' ? 'อนุมัติแล้ว' : (i.hr_status === 'Rejected' ? 'ไม่อนุมัติ' : 'รอตรวจสอบ');
                 let appBy = i.approved_by || i.target_approver || 'HR';
                 let appBadge = i.hr_status === 'Approved' ? `<br><span style="font-size:9px; color:#166534; font-weight:600;">(โดย: ${appBy})</span>` : (i.hr_status === 'Rejected' ? `<br><span style="font-size:9px; color:#991b1b; font-weight:600;">(โดย: ${appBy})</span>` : '');
                 let imgUrl = isValidImageUrl(i.file_url) ? i.file_url : null;
                 let imgHtml = imgUrl ? `<button onclick="openImageModal('${imgUrl}')" style="cursor:pointer; border:none; background:#eef2f6; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:9px; color:var(--dark); font-weight:600; display:inline-block; margin-top:3px;">🖼️ ดูรูป/เอกสาร</button>` : '';
 
-                tb.innerHTML += `<tr>
+                rowsHtml.push(`<tr>
                     <td style="padding:6px 4px; font-size:11px;"><b style="color:#0284c7;">💡 อื่นๆ</b><br><span style="font-size:10px; color:#64748b;">${i.category || 'คำขออื่นๆ'}</span></td>
                     <td style="padding:6px 4px; font-size:11px; line-height:1.3;"><span style="color:#1e293b; font-weight:600;">${i.title}</span><br><span style="font-size:10px; color:#64748b;">รายละเอียด: ${i.reason}</span><br>${imgHtml}</td>
                     <td style="padding:6px 4px; font-size:10px; color:#475569; white-space:nowrap;">${(i.date || '').split(' ')[0]}</td>
                     <td style="padding:6px 4px; text-align:center;"><span class="status-${i.hr_status}" style="font-size:10px; padding:2px 6px; border-radius:10px; display:inline-block;">${statusText}</span>${appBadge}</td>
-                </tr>`;
+                </tr>`);
             });
+            tb.innerHTML = rowsHtml.join('');
         });
     }
 
     function loadEmpHolidays() {
         let tb = document.getElementById('tb-emp-holidays');
-        tb.innerHTML = '';
         if (!allHolidays || allHolidays.length === 0) {
             tb.innerHTML = '<tr><td colspan="2" class="text-center" style="color:var(--gray);">ยังไม่มีประกาศวันหยุดประจำปี</td></tr>';
             return;
@@ -2995,24 +3004,35 @@
             let dateB = new Date(db[2], db[1]-1, db[0]);
             return dateA - dateB;
         });
-        sortedHolidays.forEach(h => {
-            tb.innerHTML += `<tr><td style="font-size:13px; font-weight: 500;">${h.date}</td><td><b style="color:var(--primary);">${h.name}</b></td></tr>`;
-        });
+        tb.innerHTML = sortedHolidays.map(h => `<tr><td style="font-size:13px; font-weight: 500;">${h.date}</td><td><b style="color:var(--primary);">${h.name}</b></td></tr>`).join('');
     }
 
-    function loadMyLogs() {
-        document.getElementById('myCalendarContainer').innerHTML = '<p class="text-center">กำลังโหลดปฏิทิน...</p>';
+    function loadMyLogs(force = false) {
         let tb = document.getElementById('tb-my-history-list');
-        if(tb) tb.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--gray);">กำลังโหลดประวัติ...</td></tr>';
+        if (hasLoadedMyLogs && currentLogs) {
+            renderCalendar('myCalendarContainer', currentLogs, calDate, false);
+            renderMyLogList();
+            if (!force && myLogsLastFetch && (Date.now() - myLogsLastFetch < 30000)) return;
+        } else {
+            document.getElementById('myCalendarContainer').innerHTML = '<p class="text-center">กำลังโหลดปฏิทิน...</p>';
+            if(tb) tb.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--gray);">กำลังโหลดประวัติ...</td></tr>';
+        }
 
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_my_logs', username: currentUser}) })
         .then(r=>r.json())
         .then(d => { 
-            currentLogs = d.data; 
-            currentEmpPage = 1; 
-            empFilterDate = '';
-            renderCalendar('myCalendarContainer', currentLogs, calDate, false); 
-            renderMyLogList();
+            let newLogs = d.data || [];
+            let newSig = newLogs.length + '|' + (newLogs[0] ? newLogs[0][0] + newLogs[0][2] : '');
+            myLogsLastFetch = Date.now();
+            if (!hasLoadedMyLogs || force || newSig !== lastInitLogsSig) {
+                hasLoadedMyLogs = true;
+                lastInitLogsSig = newSig;
+                currentLogs = newLogs; 
+                currentEmpPage = 1; 
+                empFilterDate = '';
+                renderCalendar('myCalendarContainer', currentLogs, calDate, false); 
+                renderMyLogList();
+            }
         });
     }
 
@@ -3027,7 +3047,6 @@
     function renderMyLogList() {
         let tb = document.getElementById('tb-my-history-list');
         if(!tb) return;
-        tb.innerHTML = '';
         
         let logsToProcess = currentLogs;
         
@@ -3055,6 +3074,8 @@
         let endIdx = startIdx + empItemsPerPage;
         let logsToShow = logsToProcess.slice(startIdx, endIdx); 
 
+        let rowsHtml = [];
+        let startMin = parseTimeToMinutes(workConfig.start);
         logsToShow.forEach(log => {
             let datetime = log[0]; 
             let status = log[2]; 
@@ -3067,7 +3088,6 @@
             let isLate = false;
             if (status.includes('เข้างาน') && !status.includes('ลืมเช็คอิน') && !status.includes('OT')) {
                 let checkInMin = parseTimeToMinutes(timePart);
-                let startMin = parseTimeToMinutes(workConfig.start);
                 if (checkInMin > startMin) {
                     isLate = true;
                 }
@@ -3085,15 +3105,16 @@
                 imgHtml = `<button onclick="openImageModal('${imgUrl}')" style="cursor:pointer; border:none; background:#eef2f6; border:1px solid #d1d5db; padding:4px 10px; border-radius:6px; font-size:11px; color:var(--dark); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,0.05);">🖼️ ดูรูป</button>`;
             }
 
-            tb.innerHTML += `
+            rowsHtml.push(`
                 <tr>
                     <td style="font-size:12px;"><b>${datePart}</b><br><span style="color:var(--gray);">${timePart}</span></td>
                     <td style="color:${statusColor}; font-weight:600; font-size:13px;">${displayStatus}</td>
                     <td style="font-size:12px;">${loc}</td>
                     <td>${imgHtml}</td>
                 </tr>
-            `;
+            `);
         });
+        tb.innerHTML = rowsHtml.join('');
 
         document.getElementById('empPageInfo').innerText = `หน้า ${currentEmpPage} / ${totalPages}`;
         document.getElementById('btnPrevEmp').disabled = (currentEmpPage === 1);
