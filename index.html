@@ -1678,6 +1678,17 @@
     let mySupervisor = '';
     let lastApproversSig = '';
 
+    function isSelectableApprover(a) {
+        if (!a) return false;
+        let uName = (a.username || '').toUpperCase();
+        let rName = (a.realname || '').toUpperCase();
+        if (uName === 'HR' || rName === 'HR') return false;
+        if (a.role === 'hr') {
+            return (a.username === 'คุณอรรถพล' || (a.realname || '').includes('อรรถพล พิสุทธิกุลชัย'));
+        }
+        return true;
+    }
+
     function populateApproverSelectors(force = false) {
         let sig = JSON.stringify(availableApprovers || []) + '|' + (mySupervisor || '');
         if (!force && sig === lastApproversSig) return;
@@ -1691,9 +1702,7 @@
         if (availableApprovers && availableApprovers.length > 0) {
             let chunks = [approverOptsBase];
             availableApprovers.forEach(a => {
-                let uName = (a.username || '').toUpperCase();
-                let rName = (a.realname || '').toUpperCase();
-                if (a.role === 'hr' || uName === 'HR' || rName === 'HR') return;
+                if (!isSelectableApprover(a)) return;
                 let isSup = (mySupervisor && a.username === mySupervisor) ? ' ⭐ (หัวหน้าสายตรง)' : '';
                 chunks.push(`<option value="${a.username}">👤 ${a.realname} (${a.username})${isSup}</option>`);
             });
@@ -1719,9 +1728,7 @@
         if (availableApprovers && availableApprovers.length > 0) {
             let chunks = [supOptsBase];
             availableApprovers.forEach(a => {
-                let uName = (a.username || '').toUpperCase();
-                let rName = (a.realname || '').toUpperCase();
-                if (a.role === 'hr' || uName === 'HR' || rName === 'HR') return;
+                if (!isSelectableApprover(a)) return;
                 chunks.push(`<option value="${a.username}">👤 ${a.realname} (${a.username})</option>`);
             });
             supOptsBase = chunks.join('');
@@ -3939,14 +3946,15 @@
 
         let appSelect = document.getElementById('editReqApprover');
         if (appSelect) {
+            let targetApp = (Array.isArray(item) ? (sheet === 'TimeRequests' ? item[10] : item[12]) : item.target_approver) || 'HR';
             let opts = [`<option value="HR">🏢 HR / แอดมินกลาง</option>`];
             if (availableApprovers && availableApprovers.length > 0) {
                 availableApprovers.forEach(a => {
+                    if (!isSelectableApprover(a) && a.username !== targetApp) return;
                     opts.push(`<option value="${a.username}">👤 ${a.realname} (${a.username})</option>`);
                 });
             }
             appSelect.innerHTML = opts.join('');
-            let targetApp = (Array.isArray(item) ? (sheet === 'TimeRequests' ? item[10] : item[12]) : item.target_approver) || 'HR';
             appSelect.value = targetApp;
         }
 
