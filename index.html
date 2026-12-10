@@ -1870,8 +1870,8 @@
 
         if (!videoStream) startCamera();
         refreshGPS();
-        loadMyLogs();
         switchEmpTab('checkin');
+        loadMyLogs();
     }
 
     function switchToHrView() {
@@ -1884,7 +1884,7 @@
             if (document.getElementById('addUserDiv')) document.getElementById('addUserDiv').classList.add('hidden'); 
         }
 
-        loadDashboard();
+        switchTab('dashboard');
         loadRequests();
     }
 
