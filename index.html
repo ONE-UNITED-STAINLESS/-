@@ -4072,10 +4072,14 @@
         }); 
     }
     
-    function loadUsers() { 
+    function loadUsers(force = false) { 
+        let tb = document.getElementById('tb-users');
+        if (!force && usersLastFetch && (Date.now() - usersLastFetch < 30000) && tb && tb.children.length > 0) return;
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_users'}) }).then(r=>r.json()).then(d => { 
-            let tb = document.getElementById('tb-users'); tb.innerHTML = ''; 
-            d.data.forEach(i => { 
+            usersLastFetch = Date.now();
+            if (!tb) return;
+            let rowsHtml = [];
+            (d.data || []).forEach(i => { 
                 if(i[0]) { 
                     let username = i[0];
                     let password = i[1];
@@ -4088,9 +4092,10 @@
                     let appBadge = canApprove ? '<span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700;">✅ มีสิทธิ์อนุมัติ</span>' : '<span style="color:var(--gray); font-size:11px;">-</span>';
 
                     let actionBtns = currentRole === 'hr' ? `<button class="btn-yellow" onclick="openEditUser('${username}', '${password}', '${role}', '${realNameTxt || ''}', '${supUser}', ${canApprove ? 1 : 0})" style="padding:4px 8px; font-size:11px; margin-right:5px;">แก้ไข</button><button class="btn-outline" onclick="deleteUser('${username}')" style="padding:4px 8px; font-size:11px;">ลบ</button>` : '-'; 
-                    tb.innerHTML += `<tr><td style="font-weight:500;">${username}<br><span style="font-size:11px; color:var(--primary);">${realNameTxt}</span></td><td style="color:var(--gray);">***</td><td><span style="background:var(--light-gray); padding:4px 8px; border-radius:4px; font-size:11px;">${role}</span></td><td><span style="font-size:12px; color:var(--dark);">${supNameTxt}</span></td><td>${appBadge}</td><td>${actionBtns}</td></tr>`; 
+                    rowsHtml.push(`<tr><td style="font-weight:500;">${username}<br><span style="font-size:11px; color:var(--primary);">${realNameTxt}</span></td><td style="color:var(--gray);">***</td><td><span style="background:var(--light-gray); padding:4px 8px; border-radius:4px; font-size:11px;">${role}</span></td><td><span style="font-size:12px; color:var(--dark);">${supNameTxt}</span></td><td>${appBadge}</td><td>${actionBtns}</td></tr>`); 
                 }
             }); 
+            tb.innerHTML = rowsHtml.join('');
             populateApproverSelectors();
         }); 
     }
@@ -4102,7 +4107,7 @@
 
         if(!u || !p) return alert("กรุณากรอกข้อมูลให้ครบถ้วน"); 
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'add_user', new_user: u, new_pass: p, new_role: r, new_realname: rn, new_supervisor: sup, new_can_approve: canApp}) }).then(() => { 
-            document.getElementById('newU').value=''; document.getElementById('newP').value=''; document.getElementById('newRealName').value=''; if(document.getElementById('newCanApprove')) document.getElementById('newCanApprove').checked = false; loadUsers(); refreshInitData();
+            document.getElementById('newU').value=''; document.getElementById('newP').value=''; document.getElementById('newRealName').value=''; if(document.getElementById('newCanApprove')) document.getElementById('newCanApprove').checked = false; loadUsers(true); refreshInitData();
         }); 
     }
     
@@ -4128,11 +4133,11 @@
 
         if(!newU || !newP) return alert("กรุณากรอกข้อมูลให้ครบ"); 
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'edit_user', old_user: oldU, new_user: newU, new_pass: newP, new_role: newR, new_realname: newRN, new_supervisor: sup, new_can_approve: canApp}) }).then(() => { 
-            loadUsers(); cancelEditUser(); refreshInitData();
+            loadUsers(true); cancelEditUser(); refreshInitData();
         }); 
     }
     
-    function deleteUser(u) { if(confirm("ลบพนักงาน: " + u + " ใช่หรือไม่?")) fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'delete_user', del_user: u}) }).then(() => loadUsers()); }
+    function deleteUser(u) { if(confirm("ลบพนักงาน: " + u + " ใช่หรือไม่?")) fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'delete_user', del_user: u}) }).then(() => loadUsers(true)); }
 
     function openHolidayModal() {
         loadHolidaysUI();
@@ -4150,7 +4155,6 @@
         let badge = document.getElementById('holCountBadge');
         if (badge) badge.innerText = allHolidays ? allHolidays.length : 0;
         if(!tb) return;
-        tb.innerHTML = ''; 
         if (!allHolidays || allHolidays.length === 0) {
             tb.innerHTML = '<tr><td colspan="3" class="text-center" style="color:var(--gray);">ยังไม่มีประกาศวันหยุดประจำปี</td></tr>';
             return;
@@ -4161,9 +4165,7 @@
             let dateB = new Date(db[2], db[1]-1, db[0]);
             return dateA - dateB;
         });
-        sortedHolidays.forEach(h => { 
-            tb.innerHTML += `<tr><td style="font-size:13px; font-weight:500;">${h.date}</td><td><b style="color:var(--primary);">${h.name}</b></td><td><button class="btn-outline" onclick="deleteHoliday('${h.date}')" style="padding:4px 8px; font-size:11px;">ลบ</button></td></tr>`; 
-        }); 
+        tb.innerHTML = sortedHolidays.map(h => `<tr><td style="font-size:13px; font-weight:500;">${h.date}</td><td><b style="color:var(--primary);">${h.name}</b></td><td><button class="btn-outline" onclick="deleteHoliday('${h.date}')" style="padding:4px 8px; font-size:11px;">ลบ</button></td></tr>`).join('');
     }
     
     function addHoliday() { 
@@ -4209,28 +4211,30 @@
         }); 
     }
     
-    function loadLocations() { 
+    function loadLocations(force = false) { 
+        if (!force && locationsLastFetch && (Date.now() - locationsLastFetch < 30000) && hrMapObj) {
+            requestAnimationFrame(() => hrMapObj.invalidateSize());
+            return;
+        }
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_locations'}) })
         .then(r=>r.json())
         .then(d => { 
+            locationsLastFetch = Date.now();
             let tb = document.getElementById('tb-locations'); 
             allLocations = d.data || [];
             if(tb) {
-                tb.innerHTML = ''; 
                 if (allLocations.length === 0) {
                     tb.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--gray);">ยังไม่มีการตั้งค่าจุดเช็คอิน</td></tr>';
                 } else {
-                    allLocations.forEach((loc, idx) => { 
-                        tb.innerHTML += `<tr>
-                            <td style="font-size:13px;"><b>📍 ${loc.name}</b></td>
-                            <td style="font-size:12px; color:var(--gray);">${parseFloat(loc.lat).toFixed(6)}, ${parseFloat(loc.lon).toFixed(6)}</td>
-                            <td style="font-size:13px; font-weight:600; color:var(--primary);">${loc.radius} ม.</td>
-                            <td>
-                                <button class="btn-yellow" onclick="openEditLocByIndex(${idx})" style="padding:4px 8px; font-size:11px;">✏️ แก้ไข</button> 
-                                <button class="btn-outline" onclick="deleteLocationByIndex(${idx})" style="padding:4px 8px; font-size:11px; color:var(--danger); border-color:var(--danger);">🗑️ ลบ</button>
-                            </td>
-                        </tr>`; 
-                    }); 
+                    tb.innerHTML = allLocations.map((loc, idx) => `<tr>
+                        <td style="font-size:13px;"><b>📍 ${loc.name}</b></td>
+                        <td style="font-size:12px; color:var(--gray);">${parseFloat(loc.lat).toFixed(6)}, ${parseFloat(loc.lon).toFixed(6)}</td>
+                        <td style="font-size:13px; font-weight:600; color:var(--primary);">${loc.radius} ม.</td>
+                        <td>
+                            <button class="btn-yellow" onclick="openEditLocByIndex(${idx})" style="padding:4px 8px; font-size:11px;">✏️ แก้ไข</button> 
+                            <button class="btn-outline" onclick="deleteLocationByIndex(${idx})" style="padding:4px 8px; font-size:11px; color:var(--danger); border-color:var(--danger);">🗑️ ลบ</button>
+                        </td>
+                    </tr>`).join('');
                 }
             }
 
@@ -4268,7 +4272,7 @@
             if (res.status === 'success') {
                 alert(oldN ? "แก้ไขสถานที่เรียบร้อยแล้ว!" : "เพิ่มสถานที่ใหม่เรียบร้อยแล้ว!");
                 cancelEditLoc(); 
-                loadLocations(); 
+                loadLocations(true); 
             } else {
                 alert("เกิดข้อผิดพลาด: " + (res.message || "ไม่สามารถบันทึกได้"));
                 if (btnSave) btnSave.innerText = oldN ? "💾 บันทึกการแก้ไข" : "💾 บันทึกสถานที่";
@@ -5210,7 +5214,7 @@
     let isRefreshingInit = false;
 
     function refreshInitData() {
-        if (!currentUser || !currentRole || isRefreshingInit) return;
+        if (document.hidden || !currentUser || !currentRole || isRefreshingInit) return;
         isRefreshingInit = true;
         fetch(scriptURL, { 
             method: 'POST', 
@@ -5233,8 +5237,8 @@
         });
     }
 
-    // ⚡ Real-time silent background sync every 10 seconds
-    setInterval(refreshInitData, 10000);
+    // ⚡ Real-time silent background sync every 20 seconds (pauses when tab hidden)
+    setInterval(refreshInitData, 20000);
 
     function processEmpNotifications(myReqs, announcements) {
         let list = [];
