@@ -2535,58 +2535,62 @@
         const zoomLevel = 17.5;
         if(!empMapObj) { 
             empMapObj = L.map('map-employee').setView([myLat, myLon], zoomLevel); 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(empMapObj); 
-        } else { 
-            empMapObj.setView([myLat, myLon], zoomLevel); 
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(empMapObj);
+            empLocLayerGroup = L.layerGroup().addTo(empMapObj);
+            empMapCenteredOnce = true;
+        } else if (!empMapCenteredOnce) {
+            empMapObj.setView([myLat, myLon], zoomLevel);
+            empMapCenteredOnce = true;
         }
 
-        empMapObj.eachLayer((layer) => { 
-            if (layer instanceof L.Marker || layer instanceof L.Circle) { 
-                empMapObj.removeLayer(layer); 
-            } 
-        });
+        let locSig = JSON.stringify(allLocations);
+        if (locSig !== empMapLocSig && empLocLayerGroup) {
+            empMapLocSig = locSig;
+            empLocLayerGroup.clearLayers();
+            allLocations.forEach(loc => { 
+                let lLat = parseFloat(loc.lat);
+                let lLon = parseFloat(loc.lon);
+                let lRad = parseFloat(loc.radius) || 100;
 
-        allLocations.forEach(loc => { 
-            let lLat = parseFloat(loc.lat);
-            let lLon = parseFloat(loc.lon);
-            let lRad = parseFloat(loc.radius) || 100;
+                if (!isNaN(lLat) && !isNaN(lLon)) {
+                    L.circle([lLat, lLon], { 
+                        color: '#10b981', 
+                        fillColor: '#10b981', 
+                        fillOpacity: 0.25, 
+                        weight: 2,
+                        radius: lRad 
+                    }).addTo(empLocLayerGroup); 
 
-            if (!isNaN(lLat) && !isNaN(lLon)) {
-                L.circle([lLat, lLon], { 
-                    color: '#10b981', 
-                    fillColor: '#10b981', 
-                    fillOpacity: 0.25, 
-                    weight: 2,
-                    radius: lRad 
-                }).addTo(empMapObj); 
+                    let empLocIcon = L.divIcon({
+                        className: 'compact-map-pin',
+                        html: `<div style="background:#059669; color:white; width:26px; height:26px; border-radius:50% 50% 50% 0; transform: rotate(-45deg); display:flex; align-items:center; justify-content:center; box-shadow:0 3px 6px rgba(0,0,0,0.3); border:2px solid #ffffff; cursor:pointer;" title="${loc.name}">
+                                <span style="transform: rotate(45deg); font-size:11px;">🏢</span>
+                               </div>`,
+                        iconSize: [26, 26],
+                        iconAnchor: [13, 26]
+                    });
 
-                let empLocIcon = L.divIcon({
-                    className: 'compact-map-pin',
-                    html: `<div style="background:#059669; color:white; width:26px; height:26px; border-radius:50% 50% 50% 0; transform: rotate(-45deg); display:flex; align-items:center; justify-content:center; box-shadow:0 3px 6px rgba(0,0,0,0.3); border:2px solid #ffffff; cursor:pointer;" title="${loc.name}">
-                            <span style="transform: rotate(45deg); font-size:11px;">🏢</span>
-                           </div>`,
-                    iconSize: [26, 26],
-                    iconAnchor: [13, 26]
-                });
+                    L.marker([lLat, lLon], { icon: empLocIcon }).addTo(empLocLayerGroup)
+                     .bindPopup(`
+                         <div style="font-family:'Prompt',sans-serif; text-align:center; padding:4px;">
+                             <b style="color:#059669; font-size:13px;">🏢 ${loc.name}</b><br>
+                             <span style="font-size:12px; color:#475569;">รัศมีเช็คอินอนุญาต: ${lRad} เมตร</span>
+                         </div>
+                     `);
+                }
+            });
+        }
 
-                L.marker([lLat, lLon], { icon: empLocIcon }).addTo(empMapObj)
-                 .bindPopup(`
-                     <div style="font-family:'Prompt',sans-serif; text-align:center; padding:4px;">
-                         <b style="color:#059669; font-size:13px;">🏢 ${loc.name}</b><br>
-                         <span style="font-size:12px; color:#475569;">รัศมีเช็คอินอนุญาต: ${lRad} เมตร</span>
-                     </div>
-                 `);
-            }
-        });
-
-        L.marker([myLat, myLon], {
-            icon: L.divIcon({ 
-                className: 'custom-div-icon', 
-                html: "<div style='background-color:#ef4444; width:20px; height:20px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 10px rgba(239,68,68,0.9);'></div>" 
-            })
-        }).addTo(empMapObj).bindPopup("📍 ตำแหน่งปัจจุบันของคุณ").openPopup();
-
-        empMapObj.setView([myLat, myLon], zoomLevel);
+        if (!empUserMarker) {
+            empUserMarker = L.marker([myLat, myLon], {
+                icon: L.divIcon({ 
+                    className: 'custom-div-icon', 
+                    html: "<div style='background-color:#ef4444; width:20px; height:20px; border-radius:50%; border:3px solid #ffffff; box-shadow:0 0 10px rgba(239,68,68,0.9);'></div>" 
+                })
+            }).addTo(empMapObj).bindPopup("📍 ตำแหน่งปัจจุบันของคุณ");
+        } else {
+            empUserMarker.setLatLng([myLat, myLon]);
+        }
     }
 
     function calculateDistance(lat1, lon1, lat2, lon2) { var p = 0.017453292519943295; var a = 0.5 - Math.cos((lat2 - lat1) * p)/2 + Math.cos(lat1 * p) * Math.cos(lat2 * p) * (1 - Math.cos((lon2 - lon1) * p))/2; return 12742000 * Math.asin(Math.sqrt(a)); }
