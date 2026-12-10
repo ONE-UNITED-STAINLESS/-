@@ -3142,40 +3142,70 @@
 
     // --- ส่วนของ HR / Supervisor ---
     function switchTab(tab) {
-        document.getElementById('tab-dashboard').classList.add('hidden'); document.getElementById('tab-logs').classList.add('hidden'); document.getElementById('tab-approvals').classList.add('hidden'); document.getElementById('tab-users').classList.add('hidden'); document.getElementById('tab-settings').classList.add('hidden'); document.getElementById('tab-hrCalendar').classList.add('hidden');
-        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active')); event.target.classList.add('active'); document.getElementById('tab-'+tab).classList.remove('hidden');
-        if(tab === 'dashboard') loadDashboard(); if(tab === 'logs') loadLogs(); if(tab === 'hrCalendar') loadHrCalendarData(); if(tab === 'approvals') loadRequests(); if(tab === 'users') loadUsers(); if(tab === 'settings') { loadLocations(); loadHolidaysUI(); }
+        const tabs = ['dashboard', 'logs', 'approvals', 'users', 'settings', 'hrCalendar'];
+        tabs.forEach(t => {
+            const el = document.getElementById('tab-' + t);
+            if (el) el.classList.add('hidden');
+        });
+        document.querySelectorAll('#hrSec .tabs-container .tab-btn').forEach(btn => {
+            const onclickVal = btn.getAttribute('onclick') || '';
+            if (onclickVal.includes(`'${tab}'`)) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+        const targetTab = document.getElementById('tab-' + tab);
+        if (targetTab) targetTab.classList.remove('hidden');
+
+        if(tab === 'dashboard') loadDashboard();
+        else if(tab === 'logs') loadLogs();
+        else if(tab === 'hrCalendar') loadHrCalendarData();
+        else if(tab === 'approvals') loadRequests();
+        else if(tab === 'users') loadUsers();
+        else if(tab === 'settings') { loadLocations(); loadHolidaysUI(); }
     }
 
-    function loadLogs() {
-        let tb = document.getElementById('tb-logs'); 
-        let cachedLogs = localStorage.getItem('cached_hr_logs');
-        
-        if (cachedLogs) {
-            hrAllLogs = JSON.parse(cachedLogs);
-            currentMainLogsPage = 1;
+    let lastRenderedHrMainLogsSig = '';
+    function loadLogs(force = false) {
+        let tb = document.getElementById('tb-logs');
+        if (hrAllLogs.length === 0) {
+            let cachedLogs = localStorage.getItem('cached_hr_logs');
+            if (cachedLogs) {
+                try {
+                    hrAllLogs = JSON.parse(cachedLogs) || [];
+                } catch(e) { hrAllLogs = []; }
+            }
+        }
+
+        if (hrAllLogs.length > 0) {
             renderPaginatedMainLogs();
-        } else {
+            if (!force && hrLogsLastFetch && (Date.now() - hrLogsLastFetch < 30000)) return;
+        } else if (tb) {
             tb.innerHTML = '<tr><td colspan="5" class="text-center">กำลังโหลด...</td></tr>';
         }
 
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_logs'}) })
         .then(r=>r.json())
         .then(d => {
-            hrAllLogs = d.data; 
-            localStorage.setItem('cached_hr_logs', JSON.stringify(hrAllLogs));
-            currentMainLogsPage = 1;
-            renderPaginatedMainLogs();
-            
-            if (!document.getElementById('tab-hrCalendar').classList.contains('hidden')) {
-                filterHrLogList();
+            let incoming = d.data || [];
+            let sig = incoming.length + '|' + (incoming[0] ? incoming[0][0] + incoming[0][1] : '');
+            hrLogsLastFetch = Date.now();
+            if (force || sig !== lastRenderedHrMainLogsSig || hrAllLogs.length === 0) {
+                hrAllLogs = incoming;
+                lastRenderedHrMainLogsSig = sig;
+                currentMainLogsPage = 1;
+                renderPaginatedMainLogs();
+                // บันทึกเฉพาะ 200 รายการล่าสุดลง localStorage เพื่อไม่ให้ค้างและไม่เกินโควต้า
+                try { localStorage.setItem('cached_hr_logs', JSON.stringify(hrAllLogs.slice(0, 200))); } catch(e) {}
+
+                if (!document.getElementById('tab-hrCalendar').classList.contains('hidden')) {
+                    filterHrLogList();
+                }
             }
         });
     }
 
     function renderPaginatedMainLogs() {
         let tb = document.getElementById('tb-logs');
-        tb.innerHTML = '';
+        if (!tb) return;
         
         if(!hrAllLogs || hrAllLogs.length === 0) {
             tb.innerHTML = '<tr><td colspan="5" class="text-center" style="color:var(--gray);">ไม่มีข้อมูลประวัติ</td></tr>';
@@ -3193,11 +3223,13 @@
         let endIdx = startIdx + mainLogsPerPage;
         let logsToShow = hrAllLogs.slice(startIdx, endIdx); 
 
+        let rowsHtml = [];
         logsToShow.forEach(i => { 
             let c = i[2].includes('เข้า') ? 'var(--success)' : (i[2].includes('ลา') ? 'var(--warning)' : 'var(--danger)'); 
             let imgLink = isValidImageUrl(i[7]) ? `<button onclick="openImageModal('${i[7]}')" style="cursor:pointer; border:none; background:#eef2f6; border:1px solid #d1d5db; padding:2px 8px; border-radius:4px; font-size:11px; color:var(--dark);">🖼️ ดูรูป</button>` : '-'; 
-            tb.innerHTML += `<tr><td>${i[0]}</td><td style="font-weight:500;">${i[1]}</td><td style="color:${c}; font-weight:600;">${i[2]}</td><td>${i[6]||'-'}</td><td>${imgLink}</td></tr>`; 
+            rowsHtml.push(`<tr><td>${i[0]}</td><td style="font-weight:500;">${i[1]}</td><td style="color:${c}; font-weight:600;">${i[2]}</td><td>${i[6]||'-'}</td><td>${imgLink}</td></tr>`); 
         });
+        tb.innerHTML = rowsHtml.join('');
 
         document.getElementById('mainLogsPageInfo').innerText = `หน้า ${currentMainLogsPage} / ${totalPages}`;
         document.getElementById('btnPrevMainLogs').disabled = (currentMainLogsPage === 1);
@@ -3209,14 +3241,29 @@
         renderPaginatedMainLogs();
     }
 
-    function fetchUsersForDropdown() { fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_users'}) }).then(r=>r.json()).then(d => { let sel = document.getElementById('hrCalUserSelect'); sel.innerHTML = '<option value="">-- เลือกพนักงาน --</option>'; d.data.forEach(u => { if(u[0]) { let name = u[3] ? u[3] : u[0]; sel.innerHTML += `<option value="${name}">${name}</option>`; } }); }); }
-    
+    function fetchUsersForDropdown() {
+        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_users'}) })
+        .then(r=>r.json())
+        .then(d => {
+            let sel = document.getElementById('hrCalUserSelect');
+            if (!sel) return;
+            let opts = ['<option value="">-- เลือกพนักงาน --</option>'];
+            (d.data || []).forEach(u => {
+                if(u[0]) {
+                    let name = u[3] ? u[3] : u[0];
+                    opts.push(`<option value="${name}">${name}</option>`);
+                }
+            });
+            sel.innerHTML = opts.join('');
+        });
+    }
 
     function loadHrCalendarData() { 
         if(hrAllLogs.length === 0) { 
             fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_logs'}) })
             .then(r=>r.json()).then(d => { 
-                hrAllLogs = d.data; 
+                hrAllLogs = d.data || []; 
+                hrLogsLastFetch = Date.now();
                 renderHrCalendar(); 
             }); 
         } else { 
@@ -3242,26 +3289,49 @@
     function renderCalendar(containerId, logs, dateObj, isHrView) {
         let container = document.getElementById(containerId); let month = dateObj.getMonth(); let year = dateObj.getFullYear();
         let monthNames = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
-        let html = `<div class="cal-header-bar"><button onclick="changeMonth(-1, '${containerId}', ${isHrView})">◀</button><span>${monthNames[month]} ${year + 543}</span><button onclick="changeMonth(1, '${containerId}', ${isHrView})">▶</button></div><div class="table-responsive" style="border:none; box-shadow:none; width:100%;"><div class="calendar" style="min-width:320px;">`;
-        ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].forEach(d => html += `<div class="cal-head">${d}</div>`);
+        let partsHtml = [`<div class="cal-header-bar"><button onclick="changeMonth(-1, '${containerId}', ${isHrView})">◀</button><span>${monthNames[month]} ${year + 543}</span><button onclick="changeMonth(1, '${containerId}', ${isHrView})">▶</button></div><div class="table-responsive" style="border:none; box-shadow:none; width:100%;"><div class="calendar" style="min-width:320px;">`];
+        ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].forEach(d => partsHtml.push(`<div class="cal-head">${d}</div>`));
         let firstDay = new Date(year, month, 1).getDay(); let daysInMonth = new Date(year, month + 1, 0).getDate();
-        for(let i=0; i<firstDay; i++) html += `<div class="cal-day empty"></div>`;
+        for(let i=0; i<firstDay; i++) partsHtml.push(`<div class="cal-day empty"></div>`);
         let today = new Date(); today.setHours(0,0,0,0);
+
+        // จัดกลุ่ม Logs ตามวันที่ใน 1 รอบ (แทนการ filter ซ้ำ 31 รอบ)
+        let monthSuffix = `/${String(month+1).padStart(2,'0')}/${year}`;
+        let logsByDate = Object.create(null);
+        if (logs && logs.length > 0) {
+            for (let idx = 0; idx < logs.length; idx++) {
+                let l = logs[idx];
+                if (!l[0]) continue;
+                let dStr = l[0].split(' ')[0];
+                if (dStr.endsWith(monthSuffix)) {
+                    if (!logsByDate[dStr]) logsByDate[dStr] = [];
+                    logsByDate[dStr].push(l);
+                }
+            }
+        }
+        let holidayMap = Object.create(null);
+        if (allHolidays && allHolidays.length > 0) {
+            for (let idx = 0; idx < allHolidays.length; idx++) {
+                holidayMap[allHolidays[idx].date] = allHolidays[idx];
+            }
+        }
+        let startMin = parseTimeToMinutes(workConfig.start);
         
         // ตัวแปรเก็บสถิติ
         let presentCount = 0, lateCount = 0, leaveCount = 0, absentCount = 0, otCount = 0;
 
         for(let d=1; d<=daysInMonth; d++) {
-            let loopDate = new Date(year, month, d); let dateStr = `${String(d).padStart(2,'0')}/${String(month+1).padStart(2,'0')}/${year}`;
-            let dayLogs = logs.filter(l => l[0] && l[0].split(' ')[0] === dateStr);
+            let loopDate = new Date(year, month, d); let dateStr = `${String(d).padStart(2,'0')}${monthSuffix}`;
+            let dayLogs = logsByDate[dateStr] || [];
             
             let hasCheckIn = false, hasLeave = false, leaveLabel = 'ลางาน', isLateForDay = false, isOtForDay = false; 
-            let isHoliday = allHolidays.find(h => h.date === dateStr); let isWeekend = (loopDate.getDay() === 0);
+            let isHoliday = holidayMap[dateStr]; let isWeekend = (loopDate.getDay() === 0);
             let checkInTagsHTML = ''; 
             
-            let sortedDayLogs = [...dayLogs].sort((a, b) => a[0].localeCompare(b[0]));
+            let sortedDayLogs = dayLogs.length > 1 ? [...dayLogs].sort((a, b) => a[0].localeCompare(b[0])) : dayLogs;
 
-            sortedDayLogs.forEach(l => { 
+            for (let k = 0; k < sortedDayLogs.length; k++) { 
+                let l = sortedDayLogs[k];
                 if(l[2].includes('ลา')) { hasLeave = true; leaveLabel = l[2]; } 
                 if(l[2].includes('OT')) { isOtForDay = true; }
                 if(l[2].includes('เข้างาน') || l[2].includes('ออกงาน')) { 
@@ -3269,7 +3339,6 @@
                     
                     let logTimeStr = l[0] ? l[0].split(' ')[1] : '';
                     let checkInMin = parseTimeToMinutes(logTimeStr);
-                    let startMin = parseTimeToMinutes(workConfig.start);
 
                     if (l[2].includes('ลืมเช็คอิน')) { 
                         if (!checkInTagsHTML.includes('ปกติ(ลืม)')) checkInTagsHTML += `<div class="cal-tag bg-green">ปกติ(ลืม)</div>`;
@@ -3285,7 +3354,7 @@
                         if (!checkInTagsHTML.includes('>ปกติ<')) checkInTagsHTML += `<div class="cal-tag bg-green">ปกติ</div>`;
                     }
                 } 
-            });
+            }
             
             let tags = '';
             if(isHoliday) tags += `<div class="cal-tag bg-purple">${isHoliday.name}</div>`;
@@ -3308,9 +3377,10 @@
             if(isOtForDay) otCount++;
             
             let clickAttr = isHrView ? `onclick="filterHrLogByDate('${dateStr}')" class="cal-day hr-clickable" title="คลิกเพื่อดูประวัติของวันที่ ${dateStr}"` : `onclick="filterEmpLogByDate('${dateStr}')" class="cal-day hr-clickable" title="คลิกเพื่อดูประวัติของวันที่ ${dateStr}"`;
-            html += `<div ${clickAttr}><div class="cal-date">${d}</div>${tags}</div>`;
+            partsHtml.push(`<div ${clickAttr}><div class="cal-date">${d}</div>${tags}</div>`);
         }
-        html += `</div></div>`; container.innerHTML = html;
+        partsHtml.push(`</div></div>`);
+        container.innerHTML = partsHtml.join('');
 
         // อัปเดตตัวเลขแสดงผลขึ้นหน้าจอ
         let statPrefix = isHrView ? 'hrSum' : 'empSum';
@@ -3328,6 +3398,11 @@
         if (isHrView && document.getElementById('hrStatsBox')) {
             document.getElementById('hrStatsBox').classList.remove('hidden');
         }
+    }
+
+    function debouncedFilterHrLogList() {
+        if (hrSearchDebounceTimer) clearTimeout(hrSearchDebounceTimer);
+        hrSearchDebounceTimer = setTimeout(filterHrLogList, 150);
     }
 
     function filterHrLogList() {
@@ -3356,7 +3431,6 @@
     function renderHrLogTable() {
         let tb = document.getElementById('tb-hr-history-list');
         if(!tb) return;
-        tb.innerHTML = '';
         
         if(!hrFilteredLogsForPagination || hrFilteredLogsForPagination.length === 0) {
             tb.innerHTML = '<tr><td colspan="5" class="text-center" style="color:var(--gray);">ไม่พบประวัติการลงเวลา</td></tr>';
@@ -3374,6 +3448,8 @@
         let endIdx = startIdx + hrItemsPerPage;
         let logsToShow = hrFilteredLogsForPagination.slice(startIdx, endIdx); 
         
+        let rowsHtml = [];
+        let startMin = parseTimeToMinutes(workConfig.start);
         logsToShow.forEach(log => {
             let datetime = log[0]; 
             let empName = log[1];
@@ -3387,7 +3463,6 @@
             let isLate = false;
             if (status.includes('เข้างาน') && !status.includes('ลืมเช็คอิน') && !status.includes('OT')) {
                 let checkInMin = parseTimeToMinutes(timePart);
-                let startMin = parseTimeToMinutes(workConfig.start);
                 if (checkInMin > startMin) {
                     isLate = true;
                 }
@@ -3408,7 +3483,7 @@
             let rawUsername = log[8] || empName;
             let delLogBtn = (currentRole === 'hr') ? `<button onclick="deleteCheckinLog('${datetime}', '${rawUsername}', '${status}')" style="cursor:pointer; border:none; background:#fee2e2; border:1px solid #fca5a5; padding:4px 8px; border-radius:6px; font-size:11px; color:#991b1b; font-weight:600; margin-left:4px;" title="ลบรายการนี้">🗑️</button>` : '';
 
-            tb.innerHTML += `
+            rowsHtml.push(`
                 <tr>
                     <td style="font-size:12px;"><b>${datePart}</b><br><span style="color:var(--gray);">${timePart}</span></td>
                     <td style="font-size:13px; font-weight:500; color:var(--primary);">${empName}</td>
@@ -3416,8 +3491,9 @@
                     <td style="font-size:12px;">${loc}</td>
                     <td style="white-space:nowrap;">${imgHtml}${delLogBtn}</td>
                 </tr>
-            `;
+            `);
         });
+        tb.innerHTML = rowsHtml.join('');
         
         document.getElementById('hrPageInfo').innerText = `หน้า ${currentHrPage} / ${totalPages}`;
         document.getElementById('btnPrevHr').disabled = (currentHrPage === 1);
@@ -3450,8 +3526,10 @@
     let hrRawRequests = { time: [], leave: [], other: [] };
     let currentReqFilter = 'time';
 
-    function loadRequests(autoOpenModal = false) {
+    function loadRequests(autoOpenModal = false, force = false) {
+        if (!autoOpenModal && !force && requestsLastFetch && (Date.now() - requestsLastFetch < 30000)) return;
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_requests', role: currentRole, username: currentUser}) }).then(r=>r.json()).then(d => {
+            requestsLastFetch = Date.now();
             hrRawRequests.time = d.time || [];
             hrRawRequests.leave = d.leave || [];
             hrRawRequests.other = d.other || [];
@@ -3485,10 +3563,11 @@
                 else empBadge.classList.add('hidden');
             }
 
-            renderModalReqList();
-
+            let listModal = document.getElementById('requestsListModal');
             if (autoOpenModal) {
                 openRequestsListModal(currentReqFilter);
+            } else if (listModal && !listModal.classList.contains('hidden')) {
+                renderModalReqList();
             }
         });
     }
@@ -3507,7 +3586,6 @@
     function renderModalReqList() {
         let tb = document.getElementById('tb-modal-req-list');
         if (!tb) return;
-        tb.innerHTML = '';
 
         let items = currentReqFilter === 'time' ? (hrRawRequests.time || []) : (currentReqFilter === 'leave' ? (hrRawRequests.leave || []) : (hrRawRequests.other || []));
         let sheetName = currentReqFilter === 'time' ? 'TimeRequests' : (currentReqFilter === 'leave' ? 'Leaves' : 'OtherRequests');
@@ -3527,6 +3605,7 @@
             return;
         }
 
+        let rowsHtml = [];
         sortedItems.forEach(i => {
             let reqId, status, empName, reqDate, reqType, targetDetail;
 
@@ -3557,15 +3636,16 @@
             let statusText = status === 'Approved' ? 'อนุมัติแล้ว' : (status === 'Rejected' ? 'ไม่อนุมัติ' : 'รอตรวจสอบ');
             let statusClass = `status-${status}`;
 
-            tb.innerHTML += `
+            rowsHtml.push(`
                 <tr onclick="openRequestDetailModal('${sheetName}', '${reqId}')" style="cursor:pointer; border-bottom: 1px solid #f1f5f9;" title="คลิกเพื่อดูและพิจารณาคำขอ">
                     <td style="padding: 8px 10px; vertical-align: middle;"><b style="color:var(--primary); font-size:12px;">${empName}</b><br><span style="font-size:10px; color:var(--gray);">${reqDate}</span></td>
                     <td style="padding: 8px 10px; vertical-align: middle;"><b style="font-size:12px; color:var(--dark);">${reqType}</b></td>
                     <td style="padding: 8px 10px; vertical-align: middle; font-size:11px; white-space:nowrap; color:#334155;">${targetDetail}</td>
                     <td style="padding: 8px 10px; vertical-align: middle; text-align:center; white-space:nowrap;"><span class="${statusClass}" style="font-size:10px; padding:2px 6px; display:inline-block;">${statusText}</span><br><button class="btn-grey" style="padding:2px 8px; font-size:10px; margin-top:2px; display:inline-block;">🔍 พิจารณา</button></td>
                 </tr>
-            `;
+            `);
         });
+        tb.innerHTML = rowsHtml.join('');
     }
 
     function openRequestsListModal(type = 'time') {
