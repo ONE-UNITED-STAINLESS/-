@@ -3876,10 +3876,10 @@
             if (d && d.status === 'success') {
                 alert("✅ ลบคำขอเรียบร้อยแล้ว");
                 closeRequestDetailModal();
-                if (typeof loadRequests === 'function') loadRequests();
-                if (typeof loadMyRequests === 'function') loadMyRequests();
-                if (typeof loadMyLogs === 'function') loadMyLogs();
-                if (typeof loadHrDashboardData === 'function') loadHrDashboardData();
+                if (typeof loadRequests === 'function') loadRequests(false, true);
+                if (typeof loadMyRequests === 'function') loadMyRequests(true);
+                if (typeof loadMyLogs === 'function') loadMyLogs(true);
+                if (typeof loadDashboard === 'function') loadDashboard(true);
                 if (typeof refreshInitData === 'function') refreshInitData();
             } else {
                 alert("❌ ไม่สามารถลบคำขอได้: " + (d.message || 'เกิดข้อผิดพลาด'));
@@ -3911,8 +3911,9 @@
         .then(d => {
             if (d && d.status === 'success') {
                 alert("✅ ลบประวัติการลงเวลาเรียบร้อยแล้ว");
-                if (typeof loadHrDashboardData === 'function') loadHrDashboardData();
-                if (typeof loadMyLogs === 'function') loadMyLogs();
+                if (typeof loadLogs === 'function') loadLogs(true);
+                if (typeof loadDashboard === 'function') loadDashboard(true);
+                if (typeof loadMyLogs === 'function') loadMyLogs(true);
             } else {
                 alert("❌ ไม่สามารถลบได้: " + (d.message || 'เกิดข้อผิดพลาด'));
             }
@@ -3938,12 +3939,13 @@
 
         let appSelect = document.getElementById('editReqApprover');
         if (appSelect) {
-            appSelect.innerHTML = `<option value="HR">🏢 HR / แอดมินกลาง</option>`;
+            let opts = [`<option value="HR">🏢 HR / แอดมินกลาง</option>`];
             if (availableApprovers && availableApprovers.length > 0) {
                 availableApprovers.forEach(a => {
-                    appSelect.innerHTML += `<option value="${a.username}">👤 ${a.realname} (${a.username})</option>`;
+                    opts.push(`<option value="${a.username}">👤 ${a.realname} (${a.username})</option>`);
                 });
             }
+            appSelect.innerHTML = opts.join('');
             let targetApp = (Array.isArray(item) ? (sheet === 'TimeRequests' ? item[10] : item[12]) : item.target_approver) || 'HR';
             appSelect.value = targetApp;
         }
@@ -4008,7 +4010,7 @@
                 alert("✅ บันทึกการแก้ไขข้อมูลคำขอเรียบร้อยแล้ว!");
                 cancelEditRequestModal();
                 closeRequestDetailModal();
-                try { if (typeof loadRequests === 'function') loadRequests(); } catch(e){}
+                try { if (typeof loadRequests === 'function') loadRequests(false, true); } catch(e){}
                 try { if (typeof refreshInitData === 'function') refreshInitData(); } catch(e){}
             } else {
                 alert("เกิดข้อผิดพลาด: " + (res.message || "ไม่สามารถบันทึกได้"));
@@ -4059,8 +4061,8 @@
             } else {
                 closeRequestDetailModal();
                 alert(`✅ บันทึกการ"${actionName}"คำขอเรียบร้อยแล้ว`);
-                try { if (typeof loadRequests === 'function') loadRequests(); } catch(e){}
-                try { if (typeof loadDashboard === 'function') loadDashboard(); } catch(e){}
+                try { if (typeof loadRequests === 'function') loadRequests(false, true); } catch(e){}
+                try { if (typeof loadDashboard === 'function') loadDashboard(true); } catch(e){}
                 try { if (typeof refreshInitData === 'function') refreshInitData(); } catch(e){}
             }
         })
