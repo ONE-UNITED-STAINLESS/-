@@ -2134,12 +2134,35 @@
         document.getElementById('dashIn').innerText = dashData.in; document.getElementById('dashOut').innerText = dashData.out; 
         document.getElementById('dashLeave').innerText = dashData.leave; document.getElementById('dashPending').innerText = dashData.pending;
         updatePendingBadge(dashData.pending);
-        let tlDiv = document.getElementById('activityTimeline'); tlDiv.innerHTML = '';
-        if(dashData.activities.length === 0) { tlDiv.innerHTML = '<p style="color:var(--gray); font-size:13px;">ยังไม่มีความเคลื่อนไหววันนี้</p>'; }
+        let tlDiv = document.getElementById('activityTimeline');
+        if(!dashData.activities || dashData.activities.length === 0) {
+            tlDiv.innerHTML = '<p style="color:var(--gray); font-size:13px;">ยังไม่มีความเคลื่อนไหววันนี้</p>';
+            return;
+        }
+        let html = [];
         dashData.activities.forEach(act => {
             let color = act[2].includes('เข้า') ? 'var(--primary)' : (act[2].includes('ลา') ? 'var(--danger)' : 'var(--success)');
-            tlDiv.innerHTML += `<div class="timeline-item" style="border-left-color: ${color};"><b>${act[1]}</b> <span style="color:${color}; font-weight:500;">${act[2]}</span><br><span style="color:var(--gray); font-size:11px;">⏰ ${act[0].split(' ')[1]} | 📍 ${act[6]||'-'}</span></div>`;
+            html.push(`<div class="timeline-item" style="border-left-color: ${color};"><b>${act[1]}</b> <span style="color:${color}; font-weight:500;">${act[2]}</span><br><span style="color:var(--gray); font-size:11px;">⏰ ${act[0].split(' ')[1]} | 📍 ${act[6]||'-'}</span></div>`);
         });
+        tlDiv.innerHTML = html.join('');
+    }
+
+    function loadDashboard(force = false) {
+        if (!force && dashboardLastFetch && (Date.now() - dashboardLastFetch < 20000)) return;
+        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({ action: 'get_dashboard_data' }) })
+        .then(r => r.json())
+        .then(d => {
+            if (d && d.status === 'success' && d.stats) {
+                dashboardLastFetch = Date.now();
+                renderDashboard({
+                    in: d.stats.in,
+                    out: d.stats.out,
+                    leave: d.stats.leave,
+                    pending: d.stats.pending,
+                    activities: d.activities || []
+                });
+            }
+        }).catch(() => {});
     }
 
     function updatePendingBadge(count) {
