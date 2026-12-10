@@ -4342,7 +4342,7 @@
         .then(res => {
             if (res.status === 'success') {
                 alert("ลบสถานที่เรียบร้อยแล้ว");
-                loadLocations();
+                loadLocations(true);
             } else {
                 alert("เกิดข้อผิดพลาดในการลบ: " + (res.message || ""));
             }
