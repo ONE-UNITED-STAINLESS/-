@@ -1489,8 +1489,13 @@
     let allLocations = [], allHolidays = [];
     let workConfig = { start: "08:30", end: "17:30" };
     let myLat = 0, myLon = 0, myDistance = 0, targetLocName = '';
-    let empMapObj = null, hrMapObj = null, hrMarker = null, hrCircle = null, videoStream = null;
+    let empMapObj = null, empLocLayerGroup = null, empUserMarker = null, empMapCenteredOnce = false, empMapLocSig = '';
+    let hrMapObj = null, hrMarker = null, hrCircle = null, videoStream = null;
     let currentLogs = [];
+    let hasLoadedMyLogs = false, myLogsLastFetch = 0;
+    let hasLoadedMyReqs = false, myReqsLastFetch = 0;
+    let hrLogsLastFetch = 0, requestsLastFetch = 0, dashboardLastFetch = 0, usersLastFetch = 0, locationsLastFetch = 0;
+    let hrSearchDebounceTimer = null;
     let calDate = new Date(); let hrCalDate = new Date(); let hrAllLogs = [];
     
     let currentEmpPage = 1;
