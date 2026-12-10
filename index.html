@@ -1647,15 +1647,22 @@
         }
     }
 
+    let lastOtTimeState = null;
     function updateClocks() {
         const now = new Date();
         const timeStr = now.toLocaleTimeString('th-TH', { hour12: false });
-        if(document.getElementById('headerClockEmp')) document.getElementById('headerClockEmp').innerText = timeStr;
-        if(document.getElementById('mainClockEmp')) document.getElementById('mainClockEmp').innerText = timeStr;
-        if(document.getElementById('headerClockAdmin')) document.getElementById('headerClockAdmin').innerText = timeStr;
+        const hEmp = document.getElementById('headerClockEmp');
+        const mEmp = document.getElementById('mainClockEmp');
+        const hAdm = document.getElementById('headerClockAdmin');
+        if (hEmp) hEmp.innerText = timeStr;
+        if (mEmp) mEmp.innerText = timeStr;
+        if (hAdm) hAdm.innerText = timeStr;
         
-        // อัปเดตสถานะปุ่มตลอดเวลาแบบเรียลไทม์ (ถ้าอยู่หน้าลงเวลา)
-        if (currentRole === 'employee' && !document.getElementById('emp-tab-checkin').classList.contains('hidden')) {
+        // อัปเดตปุ่มเฉพาะเมื่อช่วงเวลา OT เปลี่ยน (ไม่ต้องรันทุกวินาที)
+        const hr = now.getHours();
+        const isOT = (hr >= 17 || hr < 5);
+        if (currentRole === 'employee' && isOT !== lastOtTimeState) {
+            lastOtTimeState = isOT;
             if (myLat !== 0) updateCheckInButtons();
         }
     }
@@ -1664,26 +1671,35 @@
 
     let availableApprovers = [];
     let mySupervisor = '';
+    let lastApproversSig = '';
 
-    function populateApproverSelectors() {
+    function populateApproverSelectors(force = false) {
+        let sig = JSON.stringify(availableApprovers || []) + '|' + (mySupervisor || '');
+        if (!force && sig === lastApproversSig) return;
+        lastApproversSig = sig;
+
         let approverSelects = ['timeTargetApprover', 'leaveTargetApprover', 'otherTargetApprover'];
         let supervisorSelects = ['newSupervisor', 'editSupervisor'];
 
         // 1. Populate Target Approver dropdowns in Request Forms
+        let approverOptsBase = '<option value="HR">🏢 HR / แอดมินกลาง (แผนกทรัพยากรบุคคล)</option>';
+        if (availableApprovers && availableApprovers.length > 0) {
+            let chunks = [approverOptsBase];
+            availableApprovers.forEach(a => {
+                let uName = (a.username || '').toUpperCase();
+                let rName = (a.realname || '').toUpperCase();
+                if (a.role === 'hr' || uName === 'HR' || rName === 'HR') return;
+                let isSup = (mySupervisor && a.username === mySupervisor) ? ' ⭐ (หัวหน้าสายตรง)' : '';
+                chunks.push(`<option value="${a.username}">👤 ${a.realname} (${a.username})${isSup}</option>`);
+            });
+            approverOptsBase = chunks.join('');
+        }
+
         approverSelects.forEach(id => {
             let el = document.getElementById(id);
             if (!el) return;
             let currentVal = el.value;
-            el.innerHTML = '<option value="HR">🏢 HR / แอดมินกลาง (แผนกทรัพยากรบุคคล)</option>';
-            if (availableApprovers && availableApprovers.length > 0) {
-                availableApprovers.forEach(a => {
-                    let uName = (a.username || '').toUpperCase();
-                    let rName = (a.realname || '').toUpperCase();
-                    if (a.role === 'hr' || uName === 'HR' || rName === 'HR') return;
-                    let isSup = (mySupervisor && a.username === mySupervisor) ? ' ⭐ (หัวหน้าสายตรง)' : '';
-                    el.innerHTML += `<option value="${a.username}">👤 ${a.realname} (${a.username})${isSup}</option>`;
-                });
-            }
+            el.innerHTML = approverOptsBase;
             if (currentVal && Array.from(el.options).some(o => o.value === currentVal)) {
                 el.value = currentVal;
             } else if (mySupervisor && Array.from(el.options).some(o => o.value === mySupervisor)) {
@@ -1694,22 +1710,32 @@
         });
 
         // 2. Populate Supervisor selection dropdowns in User Management Form
+        let supOptsBase = '<option value="">-- ไม่ระบุ (สังกัด HR โดยตรง) --</option>';
+        if (availableApprovers && availableApprovers.length > 0) {
+            let chunks = [supOptsBase];
+            availableApprovers.forEach(a => {
+                let uName = (a.username || '').toUpperCase();
+                let rName = (a.realname || '').toUpperCase();
+                if (a.role === 'hr' || uName === 'HR' || rName === 'HR') return;
+                chunks.push(`<option value="${a.username}">👤 ${a.realname} (${a.username})</option>`);
+            });
+            supOptsBase = chunks.join('');
+        }
+
         supervisorSelects.forEach(id => {
             let el = document.getElementById(id);
             if (!el) return;
             let currentVal = el.value;
-            el.innerHTML = '<option value="">-- ไม่ระบุ (สังกัด HR โดยตรง) --</option>';
-            if (availableApprovers && availableApprovers.length > 0) {
-                availableApprovers.forEach(a => {
-                    let uName = (a.username || '').toUpperCase();
-                    let rName = (a.realname || '').toUpperCase();
-                    if (a.role === 'hr' || uName === 'HR' || rName === 'HR') return;
-                    el.innerHTML += `<option value="${a.username}">👤 ${a.realname} (${a.username})</option>`;
-                });
-            }
+            el.innerHTML = supOptsBase;
             if (currentVal) el.value = currentVal;
         });
     }
+
+    let lastInitLogsSig = '';
+    let lastInitAncSig = '';
+    let lastInitDashSig = '';
+    let lastInitMyReqsSig = '';
+    let hasInitialReqsLoaded = false;
 
     // ฟังก์ชันช่วยจัดการข้อมูลที่ดึงมา (แยกออกมาให้เรียกง่ายขึ้น)
     function applyInitData(d) {
@@ -1739,18 +1765,18 @@
 
         let btnSwitchHr = document.getElementById('btnSwitchToHrMode');
         if (btnSwitchHr) {
-            if (isHrOrSup) {
-                btnSwitchHr.classList.remove('hidden');
-            } else {
-                btnSwitchHr.classList.add('hidden');
-            }
+            if (isHrOrSup) btnSwitchHr.classList.remove('hidden');
+            else btnSwitchHr.classList.add('hidden');
         }
 
         let btnApp = document.getElementById('btnEmpTabApprovals');
         if (btnApp) {
             if (isHrOrSup || isApprover) {
                 btnApp.classList.remove('hidden');
-                loadRequests();
+                if (!hasInitialReqsLoaded) {
+                    hasInitialReqsLoaded = true;
+                    loadRequests();
+                }
             } else {
                 btnApp.classList.add('hidden');
             }
@@ -1767,23 +1793,61 @@
         }
 
         if (d.announcements && Array.isArray(d.announcements)) {
-            allAnnouncements = d.announcements;
-            renderHrAnnouncementsTable(d.announcements);
-            renderEmpAnnouncements(d.announcements);
+            let ancSig = JSON.stringify(d.announcements);
+            if (ancSig !== lastInitAncSig) {
+                lastInitAncSig = ancSig;
+                allAnnouncements = d.announcements;
+                renderHrAnnouncementsTable(d.announcements);
+                renderEmpAnnouncements(d.announcements);
+            }
         }
         if (d.my_requests) {
-            processEmpNotifications(d.my_requests, d.announcements);
+            let reqSig = JSON.stringify(d.my_requests) + '|' + lastInitAncSig;
+            if (reqSig !== lastInitMyReqsSig) {
+                lastInitMyReqsSig = reqSig;
+                processEmpNotifications(d.my_requests, d.announcements);
+            }
         }
         if (d.hr_notifications) {
             processHrNotifications(d.hr_notifications);
+            // อัปเดตตัวเลขรอพิจารณาจากการซิงค์โดยไม่ต้องยิง get_requests ซ้ำทุก 10 วิ
+            let pT = (d.hr_notifications.time || []).length;
+            let pL = (d.hr_notifications.leave || []).length;
+            let pO = (d.hr_notifications.other || []).length;
+            if (document.getElementById('cardPendingTimeCount')) document.getElementById('cardPendingTimeCount').innerText = pT;
+            if (document.getElementById('cardPendingLeaveCount')) document.getElementById('cardPendingLeaveCount').innerText = pL;
+            if (document.getElementById('cardPendingOtherCount')) document.getElementById('cardPendingOtherCount').innerText = pO;
+            if (document.getElementById('cardEmpPendingTimeCount')) document.getElementById('cardEmpPendingTimeCount').innerText = pT;
+            if (document.getElementById('cardEmpPendingLeaveCount')) document.getElementById('cardEmpPendingLeaveCount').innerText = pL;
+            if (document.getElementById('cardEmpPendingOtherCount')) document.getElementById('cardEmpPendingOtherCount').innerText = pO;
+            let tot = pT + pL + pO;
+            updatePendingBadge(tot);
+            let empBadge = document.getElementById('empApprovalBadge');
+            if (empBadge) {
+                empBadge.innerText = tot;
+                if (tot > 0) empBadge.classList.remove('hidden');
+                else empBadge.classList.add('hidden');
+            }
         }
         if (d.logs && Array.isArray(d.logs)) {
-            currentLogs = d.logs;
-            renderMyLogList();
-            updateCheckInButtons();
+            let logSig = d.logs.length + '|' + (d.logs[0] ? d.logs[0][0] + d.logs[0][2] : '');
+            if (logSig !== lastInitLogsSig) {
+                lastInitLogsSig = logSig;
+                currentLogs = d.logs;
+                hasLoadedMyLogs = true;
+                if (document.getElementById('emp-tab-history') && !document.getElementById('emp-tab-history').classList.contains('hidden')) {
+                    renderCalendar('myCalendarContainer', currentLogs, calDate, false);
+                    renderMyLogList();
+                }
+                updateCheckInButtons();
+            }
         }
         if (d.dashboard) {
-            renderDashboard(d.dashboard);
+            let dashSig = JSON.stringify(d.dashboard);
+            if (dashSig !== lastInitDashSig) {
+                lastInitDashSig = dashSig;
+                renderDashboard(d.dashboard);
+            }
         }
     }
 
