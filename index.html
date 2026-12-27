@@ -1419,7 +1419,7 @@
                 <div class="edit-box" style="margin:0; display:flex; flex-direction:column; justify-content:space-between;">
                     <div>
                         <h3 style="margin:0 0 6px 0; font-size:15px; color:var(--navy);">📧 แจ้งเตือนอีเมลหัวหน้า / HR</h3>
-                        <p style="margin:0 0 10px 0; font-size:12.5px; color:var(--gray); line-height:1.45;">ส่งอีเมลอัตโนมัติเมื่อพนักงานลา แก้เวลา หรือส่งคำขออื่นๆ<br>สถานะ: <span id="emailStatusBadge" style="font-weight:700; color:#64748b;">กำลังตรวจสอบ...</span></p>
+                        <p style="margin:0 0 10px 0; font-size:12.5px; color:var(--gray); line-height:1.45;">ส่งทุกคำขอไปยังรายชื่ออีเมลที่ตั้งค่าไว้ (เพิ่มได้หลายอีเมล)<br>สถานะ: <span id="emailStatusBadge" style="font-weight:700; color:#64748b;">กำลังตรวจสอบ...</span></p>
                     </div>
                     <button class="btn-primary" onclick="openEmailSettingsModal()">⚙️ ตั้งค่าอีเมลแจ้งเตือน</button>
                 </div>
@@ -1756,8 +1756,6 @@
                 <select id="newSupervisor"><option value="">-- ไม่ระบุ (สังกัด HR โดยตรง) --</option></select>
             </div>
         </div>
-        <label style="font-size:12px; font-weight:600; color:#0f766e;">📧 อีเมลรับแจ้งเตือนคำขอ (สำหรับหัวหน้า / ผู้อนุมัติ):</label>
-        <input type="email" id="newEmail" placeholder="เช่น supervisor@company.com (ไม่บังคับ)">
         <label style="font-size:12px; font-weight:600; color:var(--dark);">ประเภทพนักงาน:</label>
         <select id="newStaffType" onchange="onStaffTypeChange('new')">
             <option value="staff">👷 พนักงานทั่วไป / ปฏิบัติการ (มี OT ตามปกติ)</option>
@@ -1802,8 +1800,6 @@
                 <select id="editSupervisor"><option value="">-- ไม่ระบุ (สังกัด HR โดยตรง) --</option></select>
             </div>
         </div>
-        <label style="font-size:12px; font-weight:600; color:#0f766e;">📧 อีเมลรับแจ้งเตือนคำขอ (สำหรับหัวหน้า / ผู้อนุมัติ):</label>
-        <input type="email" id="editEmail" placeholder="เช่น supervisor@company.com (ไม่บังคับ)">
         <label style="font-size:12px; font-weight:600; color:var(--dark);">ประเภทพนักงาน:</label>
         <select id="editStaffType" onchange="onStaffTypeChange('edit')">
             <option value="staff">👷 พนักงานทั่วไป / ปฏิบัติการ (มี OT ตามปกติ)</option>
@@ -1844,10 +1840,18 @@
         <label style="font-size:12px; font-weight:600; color:var(--dark);">รหัสผ่านแอป (App Password 16 หลัก):</label>
         <input type="password" id="smtpPass" placeholder="กรอก App Password (เว้นว่างไว้ถ้าไม่ต้องการเปลี่ยน)">
         <div id="smtpPassHint" style="font-size:11px; color:#64748b; margin:-6px 0 10px 0;"></div>
-        <label style="font-size:12px; font-weight:600; color:var(--dark);">อีเมลกลาง HR (รับแจ้งเตือนเมื่อเลือก HR หรือหัวหน้าไม่มีอีเมล):</label>
-        <input type="text" id="hrNotifyEmail" placeholder="เช่น hr@company.com (คั่นหลายเมลด้วย , ได้)">
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:12px;">
+            <label style="font-size:12.5px; font-weight:700; color:var(--navy); display:block; margin-bottom:4px;">📬 รายชื่ออีเมลผู้รับแจ้งเตือน (ส่งทุกคำขอไปที่อีเมลเหล่านี้):</label>
+            <div style="font-size:11px; color:#64748b; margin-bottom:8px;">เพิ่มกี่อีเมลก็ได้ เมื่อพนักงานกดลา แก้เวลา หรือส่งคำขออื่นๆ ระบบจะส่งแจ้งเตือนไปยังทุกอีเมลในรายการนี้</div>
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
+                <input type="email" id="addRecipientEmailInput" placeholder="กรอกอีเมล เช่น head@company.com" onkeydown="if(event.key==='Enter'){event.preventDefault();addRecipientEmail();}" style="margin:0; flex:1;">
+                <button type="button" class="btn-primary" onclick="addRecipientEmail()" style="width:auto; white-space:nowrap; margin:0; padding:8px 14px; font-size:12px;">➕ เพิ่มอีเมล</button>
+            </div>
+            <div id="recipientEmailList" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto;"></div>
+            <input type="hidden" id="hrNotifyEmail">
+        </div>
         <div style="background:#f0f9ff; border-left:4px solid #0284c7; padding:9px 11px; border-radius:8px; font-size:11.5px; color:#0c4a6e; margin-bottom:12px; line-height:1.5;">
-            💡 <strong>สำหรับ Gmail:</strong> เปิดยืนยัน 2 ชั้น (2-Step Verification) แล้วสร้าง <strong>App Password 16 หลัก</strong> ที่ Google Account → Security → App passwords (ใช้รหัสปกติไม่ได้) และใส่ <strong>อีเมลของหัวหน้าแต่ละคน</strong> ได้ที่เมนู <em>จัดการพนักงาน → แก้ไข</em>
+            💡 <strong>สำหรับ Gmail:</strong> เปิดยืนยัน 2 ชั้น (2-Step Verification) แล้วสร้าง <strong>App Password 16 หลัก</strong> ที่ Google Account → Security → App passwords (ใช้รหัสปกติไม่ได้) และกด <strong>บันทึกการตั้งค่าอีเมล</strong> หลังเพิ่มหรือลบรายชื่อผู้รับทุกครั้ง
         </div>
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; margin-bottom:14px;">
             <label style="font-size:12px; font-weight:600; color:var(--dark);">🧪 ทดสอบส่งอีเมลไปยัง:</label>
@@ -6366,7 +6370,7 @@
             let actionBtns = currentRole === 'hr'
                 ? `<button class="btn-yellow" onclick="openEditUserByIndex(${idx})" style="padding:4px 8px; font-size:11px; margin-right:5px;">✏️ แก้ไข</button><button class="btn-outline" onclick="deleteUser('${safeUserAttr}')" style="padding:4px 8px; font-size:11px;">🗑️ ลบ</button>`
                 : '-';
-            return `<tr><td style="font-weight:500;">${u.username}<br><span style="font-size:11px; color:var(--primary);">${realNameTxt}</span>${u.email ? `<br><span style="font-size:10.5px; color:#0f766e;">📧 ${u.email}</span>` : ''}</td><td style="color:var(--gray);">***</td><td><span style="background:var(--light-gray); padding:4px 8px; border-radius:4px; font-size:11px;">${u.role}</span></td><td>${typeBadge}</td><td>${otControl}</td><td><span style="font-size:12px; color:var(--dark);">${supNameTxt}</span></td><td>${appBadge}</td><td>${actionBtns}</td></tr>`;
+            return `<tr><td style="font-weight:500;">${u.username}<br><span style="font-size:11px; color:var(--primary);">${realNameTxt}</span></td><td style="color:var(--gray);">***</td><td><span style="background:var(--light-gray); padding:4px 8px; border-radius:4px; font-size:11px;">${u.role}</span></td><td>${typeBadge}</td><td>${otControl}</td><td><span style="font-size:12px; color:var(--dark);">${supNameTxt}</span></td><td>${appBadge}</td><td>${actionBtns}</td></tr>`;
         }).join('');
         renderPagerBar('pager-users', hrUsersPage, hrUsersCache.length, ITEMS_PER_PAGE, 'changeUsersPage');
     }
@@ -6386,7 +6390,6 @@
         if (document.getElementById('newCanApprove')) document.getElementById('newCanApprove').checked = false;
         if (document.getElementById('newStaffType')) document.getElementById('newStaffType').value = 'staff';
         if (document.getElementById('newAllowOt')) document.getElementById('newAllowOt').checked = true;
-        if (document.getElementById('newEmail')) document.getElementById('newEmail').value = '';
         document.getElementById('addUserModal').classList.remove('hidden');
     }
 
@@ -6401,10 +6404,9 @@
         let canApp = document.getElementById('newCanApprove') && document.getElementById('newCanApprove').checked ? 1 : 0;
         let staffType = document.getElementById('newStaffType') ? document.getElementById('newStaffType').value : 'staff';
         let allowOt = document.getElementById('newAllowOt') && document.getElementById('newAllowOt').checked ? 1 : 0;
-        let em = document.getElementById('newEmail') ? document.getElementById('newEmail').value.trim() : '';
 
         if(!u || !p) return alert("กรุณากรอกข้อมูลให้ครบถ้วน"); 
-        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'add_user', new_user: u, new_pass: p, new_role: r, new_realname: rn, new_supervisor: sup, new_can_approve: canApp, new_staff_type: staffType, new_allow_ot: allowOt, new_email: em}) }).then(() => { 
+        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'add_user', new_user: u, new_pass: p, new_role: r, new_realname: rn, new_supervisor: sup, new_can_approve: canApp, new_staff_type: staffType, new_allow_ot: allowOt}) }).then(() => { 
             closeAddUserModal();
             loadUsers(true);
             refreshInitData();
@@ -6414,10 +6416,10 @@
     function openEditUserByIndex(idx) {
         let u = hrUsersCache[idx];
         if (!u) return;
-        openEditUser(u.username, u.password, u.role, u.realname, u.supervisor, u.canApprove ? 1 : 0, u.staffType || 'staff', u.allowOt ? 1 : 0, u.email || '');
+        openEditUser(u.username, u.password, u.role, u.realname, u.supervisor, u.canApprove ? 1 : 0, u.staffType || 'staff', u.allowOt ? 1 : 0);
     }
     
-    function openEditUser(u, p, r, rn, sup, canApp, staffType, allowOt, email) { 
+    function openEditUser(u, p, r, rn, sup, canApp, staffType, allowOt) { 
         populateApproverSelectors();
         document.getElementById('editOldUserSpan').innerText = u; 
         document.getElementById('editOldUser').value = u; 
@@ -6429,7 +6431,6 @@
         if (document.getElementById('editCanApprove')) document.getElementById('editCanApprove').checked = (canApp == 1);
         if (document.getElementById('editStaffType')) document.getElementById('editStaffType').value = (staffType === 'office' ? 'office' : 'staff');
         if (document.getElementById('editAllowOt')) document.getElementById('editAllowOt').checked = (allowOt !== 0 && allowOt !== '0');
-        if (document.getElementById('editEmail')) document.getElementById('editEmail').value = email || '';
         document.getElementById('editUserModal').classList.remove('hidden'); 
     }
     
@@ -6444,10 +6445,9 @@
         let canApp = document.getElementById('editCanApprove') && document.getElementById('editCanApprove').checked ? 1 : 0;
         let staffType = document.getElementById('editStaffType') ? document.getElementById('editStaffType').value : 'staff';
         let allowOt = document.getElementById('editAllowOt') && document.getElementById('editAllowOt').checked ? 1 : 0;
-        let em = document.getElementById('editEmail') ? document.getElementById('editEmail').value.trim() : '';
 
         if(!newU || !newP) return alert("กรุณากรอกข้อมูลให้ครบ"); 
-        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'edit_user', old_user: oldU, new_user: newU, new_pass: newP, new_role: newR, new_realname: newRN, new_supervisor: sup, new_can_approve: canApp, new_staff_type: staffType, new_allow_ot: allowOt, new_email: em}) }).then(() => { 
+        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'edit_user', old_user: oldU, new_user: newU, new_pass: newP, new_role: newR, new_realname: newRN, new_supervisor: sup, new_can_approve: canApp, new_staff_type: staffType, new_allow_ot: allowOt}) }).then(() => { 
             if (oldU === currentUser || newU === currentUser) {
                 currentAllowOt = allowOt;
                 currentStaffType = staffType;
@@ -6461,6 +6461,96 @@
     
     function deleteUser(u) { if(confirm("ลบพนักงาน: " + u + " ใช่หรือไม่?")) fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'delete_user', del_user: u}) }).then(() => loadUsers(true)); }
 
+    let recipientEmailsArr = [];
+
+    function parseRecipientEmailsStr(raw) {
+        const seen = new Set();
+        const out = [];
+        String(raw || '').split(/[,;\s]+/).forEach(x => {
+            const clean = x.trim();
+            if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return;
+            const key = clean.toLowerCase();
+            if (!seen.has(key)) { seen.add(key); out.push(clean); }
+        });
+        return out;
+    }
+
+    function setRecipientEmailsFromStr(raw) {
+        recipientEmailsArr = parseRecipientEmailsStr(raw);
+        renderRecipientEmailList();
+    }
+
+    function getRecipientEmailsJoined() {
+        const pending = document.getElementById('addRecipientEmailInput');
+        if (pending && pending.value.trim()) {
+            const extra = parseRecipientEmailsStr(pending.value.trim());
+            extra.forEach(em => {
+                if (!recipientEmailsArr.some(e => e.toLowerCase() === em.toLowerCase())) {
+                    recipientEmailsArr.push(em);
+                }
+            });
+            if (extra.length > 0) {
+                pending.value = '';
+                renderRecipientEmailList();
+            }
+        }
+        const hidden = document.getElementById('hrNotifyEmail');
+        const joined = recipientEmailsArr.join(', ');
+        if (hidden) hidden.value = joined;
+        return joined;
+    }
+
+    function addRecipientEmail() {
+        const input = document.getElementById('addRecipientEmailInput');
+        if (!input) return;
+        const val = input.value.trim();
+        if (!val) return showEmailSettingsMsg(false, '⚠️ กรุณากรอกอีเมลก่อนกดเพิ่ม');
+        const parsed = parseRecipientEmailsStr(val);
+        if (parsed.length === 0) return showEmailSettingsMsg(false, '⚠️ รูปแบบอีเมลไม่ถูกต้อง');
+        let added = 0;
+        parsed.forEach(em => {
+            if (!recipientEmailsArr.some(e => e.toLowerCase() === em.toLowerCase())) {
+                recipientEmailsArr.push(em);
+                added++;
+            }
+        });
+        input.value = '';
+        renderRecipientEmailList();
+        const testInput = document.getElementById('smtpTestTo');
+        if (testInput && !testInput.value.trim() && recipientEmailsArr.length > 0) {
+            testInput.value = recipientEmailsArr[0];
+        }
+        if (added > 0) {
+            showEmailSettingsMsg(true, '➕ เพิ่มอีเมลแล้ว (' + recipientEmailsArr.length + ' อีเมล) — อย่าลืมกด "บันทึกการตั้งค่าอีเมล"');
+        } else {
+            showEmailSettingsMsg(false, '⚠️ อีเมลนี้อยู่ในรายการแล้ว');
+        }
+    }
+
+    function removeRecipientEmail(idx) {
+        if (idx < 0 || idx >= recipientEmailsArr.length) return;
+        recipientEmailsArr.splice(idx, 1);
+        renderRecipientEmailList();
+    }
+
+    function renderRecipientEmailList() {
+        const listEl = document.getElementById('recipientEmailList');
+        const hidden = document.getElementById('hrNotifyEmail');
+        if (hidden) hidden.value = recipientEmailsArr.join(', ');
+        if (!listEl) return;
+        if (recipientEmailsArr.length === 0) {
+            listEl.innerHTML = '<div style="font-size:12px; color:#94a3b8; text-align:center; padding:8px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:8px;">ยังไม่มีอีเมลผู้รับแจ้งเตือน — กรอกอีเมลด้านบนแล้วกด ➕ เพิ่มอีเมล</div>';
+            return;
+        }
+        listEl.innerHTML = recipientEmailsArr.map((em, idx) => {
+            const safe = em.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px;">' +
+                '<span style="font-size:12.5px; color:#0f172a; font-weight:600; word-break:break-all;">📧 ' + safe + '</span>' +
+                '<button type="button" onclick="removeRecipientEmail(' + idx + ')" style="background:#fee2e2; color:#991b1b; border:none; border-radius:6px; padding:3px 9px; font-size:11px; font-weight:700; width:auto; margin:0; box-shadow:none; cursor:pointer;">ลบ</button>' +
+                '</div>';
+        }).join('');
+    }
+
     function loadEmailSettingsStatus() {
         const badge = document.getElementById('emailStatusBadge');
         if (!badge || currentRole !== 'hr') return;
@@ -6473,8 +6563,11 @@
                     badge.style.color = '#64748b';
                     badge.innerText = '⏸️ ปิดใช้งานชั่วคราว';
                 } else if (d.smtp_user && d.has_pass) {
-                    badge.style.color = '#059669';
-                    badge.innerText = '✅ เปิดใช้งาน (' + d.smtp_user + ')';
+                    const recCount = String(d.hr_email || '').split(/[,;\s]+/).filter(x => x.includes('@')).length;
+                    badge.style.color = recCount > 0 ? '#059669' : '#d97706';
+                    badge.innerText = recCount > 0
+                        ? ('✅ เปิดใช้งาน (ส่งถึง ' + recCount + ' อีเมล)')
+                        : '⚠️ ยังไม่ได้เพิ่มอีเมลผู้รับ';
                 } else {
                     badge.style.color = '#d97706';
                     badge.innerText = '⚠️ ยังไม่ได้ตั้งค่าบัญชีส่งเมล';
@@ -6498,8 +6591,9 @@
                 document.getElementById('smtpHost').value = d.host || 'smtp.gmail.com';
                 document.getElementById('smtpPort').value = d.port || 587;
                 document.getElementById('smtpUser').value = d.smtp_user || '';
-                document.getElementById('hrNotifyEmail').value = d.hr_email || '';
-                document.getElementById('smtpTestTo').value = d.hr_email || d.smtp_user || '';
+                setRecipientEmailsFromStr(d.hr_email || '');
+                document.getElementById('addRecipientEmailInput').value = '';
+                document.getElementById('smtpTestTo').value = (recipientEmailsArr[0] || d.smtp_user || '');
                 document.getElementById('smtpPassHint').innerText = d.has_pass
                     ? '✅ บันทึกรหัสผ่านแอปไว้แล้ว (เว้นว่างไว้หากไม่ต้องการเปลี่ยน)'
                     : '⚠️ ยังไม่ได้กรอกรหัสผ่านแอป (App Password)';
@@ -6531,7 +6625,7 @@
             port: document.getElementById('smtpPort').value.trim() || '587',
             smtp_user: document.getElementById('smtpUser').value.trim(),
             smtp_pass: document.getElementById('smtpPass').value.trim(),
-            hr_email: document.getElementById('hrNotifyEmail').value.trim()
+            hr_email: getRecipientEmailsJoined()
         };
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams(payload) })
         .then(r => r.json())
