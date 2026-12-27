@@ -1155,7 +1155,11 @@
                 <span>☰ เมนู</span>
                 <span id="hrNavMenuBadge" class="nav-menu-badge hidden">0</span>
             </button>
-            <div class="nav-current-page" id="hrCurrentPageLabel">📊 ภาพรวม</div>
+            <div class="quick-nav-tabs">
+                <button type="button" class="quick-nav-btn active" id="quickHrDashboard" onclick="switchTab('dashboard')"><span>📊</span><span class="q-label-full">ภาพรวม</span><span class="q-label-short">ภาพรวม</span></button>
+                <button type="button" class="quick-nav-btn" id="quickHrLogs" onclick="switchTab('logs')"><span>📋</span><span class="q-label-full">ประวัติลงเวลา</span><span class="q-label-short">ประวัติ</span></button>
+                <button type="button" class="quick-nav-btn" id="quickHrCalendar" onclick="switchTab('hrCalendar')"><span>📅</span><span class="q-label-full">ปฏิทินพนักงาน</span><span class="q-label-short">ปฏิทิน</span></button>
+            </div>
         </div>
 
         <!-- Slide-Out Drawer: HR / Supervisor -->
@@ -5167,6 +5171,11 @@
         };
         let hrLbl = document.getElementById('hrCurrentPageLabel');
         if (hrLbl && hrTabLabels[tab]) hrLbl.innerText = hrTabLabels[tab];
+        const hrQuickMap = { dashboard: 'quickHrDashboard', logs: 'quickHrLogs', hrCalendar: 'quickHrCalendar' };
+        Object.keys(hrQuickMap).forEach(k => {
+            const qBtn = document.getElementById(hrQuickMap[k]);
+            if (qBtn) qBtn.classList.toggle('active', k === tab);
+        });
         const targetTab = document.getElementById('tab-' + tab);
         if (targetTab) targetTab.classList.remove('hidden');
 
