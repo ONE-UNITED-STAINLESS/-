@@ -2324,6 +2324,15 @@
             if (!d || d.status !== 'success') return;
             hrQuotasLastFetch = Date.now();
             hrQuotasCache = d.data || [];
+            if (typeof hrLastQuotaKey !== 'undefined') {
+                hrLastQuotaKey = '';
+                const selCal = document.getElementById('hrCalUserSelect');
+                const boxCal = document.getElementById('hrLeaveQuotaBox');
+                if (selCal && selCal.value && boxCal && !boxCal.classList.contains('hidden') && typeof loadHrSelectedLeaveBalance === 'function') {
+                    const optCal = selCal.options[selCal.selectedIndex];
+                    loadHrSelectedLeaveBalance(selCal.value, optCal ? (optCal.getAttribute('data-username') || '') : '', hrCalDate.getFullYear(), true);
+                }
+            }
             const validSet = new Set(hrQuotasCache.map(r => r.username));
             selectedQuotaUsers = new Set([...selectedQuotaUsers].filter(u => validSet.has(u)));
             renderHrQuotasPage();
