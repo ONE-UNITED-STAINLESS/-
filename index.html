@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ระบบเช็กอินเข้า-ออกงาน - ONE UNITED STAINLESS</title>
@@ -275,7 +278,6 @@
 
         @media (max-width: 600px) {
             body { padding: 12px 8px 20px 8px; } 
-            .test-mode-banner { font-size: 10.5px !important; line-height: 1.3; padding: 4px 6px !important; }
             .box { padding: 14px; border-radius: 14px; }
             .login-box { margin: 16px auto; padding: 18px 15px; }
             .app-header { flex-direction: column; gap: 10px; align-items: stretch; padding: 14px; }
@@ -1501,14 +1503,21 @@
             <label style="font-weight: 600; font-size: 13px; color: var(--dark); display: block; margin-bottom: 6px;">📆 เลือกปี ค.ศ.:</label>
             <select id="expYearSelect" style="margin-bottom: 8px;">
                 <option value="ALL">-- ทุกปี --</option>
+                <option value="2027">2027 (พ.ศ. 2570)</option>
                 <option value="2026">2026 (พ.ศ. 2569)</option>
                 <option value="2025">2025 (พ.ศ. 2568)</option>
                 <option value="2024">2024 (พ.ศ. 2567)</option>
             </select>
         </div>
 
-        <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 10px 12px; border-radius: 8px; font-size: 12px; color: #1e40af; margin-bottom: 20px; line-height: 1.4;">
-            💡 <strong>คำแนะนำ:</strong> ระบบจะดึงและกรองข้อมูลประวัติการเช็คอิน, OT, คำขอแก้ไขเวลา, คำขอลา และสรุปสถิติตามเดือน/ปี ที่ท่านเลือกให้อัตโนมัติในไฟล์ Excel
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0f766e; padding: 11px 13px; border-radius: 10px; font-size: 12px; color: #0f172a; margin-bottom: 20px; line-height: 1.55;">
+            <div style="font-weight: 700; color: #0f766e; margin-bottom: 4px;">📄 รายงาน Excel ทางการประกอบด้วย 6 ชีต (รวมข้อมูล v3.1 ครบถ้วน):</div>
+            <div>1. <strong>สรุปสถิติพนักงาน</strong> — ประเภทพนักงาน, สิทธิ์ OT, มาทำงาน, สาย, OT, ลา และช่องลงนาม</div>
+            <div>2. <strong>ประวัติการลงเวลาและOT</strong> — พร้อมหมายเหตุแก้ไขเวลา และผู้อนุมัติ</div>
+            <div>3. <strong>คำขอแก้ไขเวลาทำงาน</strong> — แสดงเวลาเดิม, เวลาใหม่ และผู้อนุมัติ</div>
+            <div>4. <strong>คำขอลาหยุดงาน</strong> — แสดงวันที่ลาที่เลือกจริง/รายชั่วโมง และผู้อนุมัติ</div>
+            <div>5. <strong>โควต้าและยอดวันลา</strong> — ป่วย/กิจ/พักร้อน/ไม่รับค่าจ้าง (โควต้า-ใช้-คงเหลือ)</div>
+            <div>6. <strong>คำขออื่นๆ</strong> — รายการคำขอทั่วไป พร้อมสถานะและเอกสารแนบ</div>
         </div>
 
         <div style="display: flex; gap: 10px;">
@@ -3021,7 +3030,7 @@
 
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js?v=9').then(reg => {
+            navigator.serviceWorker.register('./sw.js?v=10').then(reg => {
                 reg.update();
             }).catch(err => console.log('SW reg error:', err));
         });
@@ -3393,28 +3402,6 @@
                 hrMenuBadge.classList.add('hidden');
             }
         }
-    }
-
-    function exportLogsToCSV() {
-        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({action: 'get_logs'}) })
-        .then(r => r.json())
-        .then(d => {
-            if(!d.data || d.data.length === 0) return alert("ไม่มีข้อมูลสำหรับส่งออก");
-            let csvContent = "\uFEFFเวลา,ชื่อพนักงาน,สถานะ,พิกัด Lat,พิกัด Lon,ระยะห่าง,สถานที่,รูปถ่าย/เอกสาร\n";
-            d.data.forEach(row => {
-                let line = row.map(cell => `"${(cell || '').toString().replace(/"/g, '""')}"`).join(",");
-                csvContent += line + "\n";
-            });
-            let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            let url = URL.createObjectURL(blob);
-            let link = document.createElement("a");
-            link.setAttribute("href", url);
-            link.setAttribute("download", `CheckIn_Report_${new Date().toISOString().slice(0,10)}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        })
-        .catch(err => alert("เกิดข้อผิดพลาดในการดาวน์โหลดข้อมูล: " + err.message));
     }
 
     function logout() {
@@ -7146,11 +7133,13 @@
         let btn = document.querySelector('button[onclick="openExportExcelModal()"]') || document.querySelector('button[onclick="exportLogsToCSV()"]');
         let originalText = btn ? btn.innerText : '📊 ดาวน์โหลดข้อมูล Excel / CSV (เลือกเดือนได้)';
         if (btn) {
-            btn.innerText = "⏳ กำลังดึงข้อมูลจากฐานข้อมูล...";
+            btn.innerText = "⏳ กำลังจัดทำรายงาน Excel 6 ชีต...";
             btn.disabled = true;
         }
 
-        // Build params — send month/year to server so SQL filters directly
+        let now = new Date();
+        let quotaYear = (selY !== 'ALL') ? selY : String(now.getFullYear());
+
         let logParams = { action: 'get_logs' };
         let reqParams = { action: 'get_requests' };
         if (selM !== 'ALL') { logParams.month = selM; reqParams.month = selM; }
@@ -7159,19 +7148,21 @@
         Promise.all([
             fetch(scriptURL, { method: 'POST', body: new URLSearchParams(logParams) }).then(r => r.json()),
             fetch(scriptURL, { method: 'POST', body: new URLSearchParams(reqParams) }).then(r => r.json()),
-            fetch(scriptURL, { method: 'POST', body: new URLSearchParams({ action: 'get_users' }) }).then(r => r.json())
+            fetch(scriptURL, { method: 'POST', body: new URLSearchParams({ action: 'get_users' }) }).then(r => r.json()),
+            fetch(scriptURL, { method: 'POST', body: new URLSearchParams({ action: 'get_all_leave_quotas', year: quotaYear }) }).then(r => r.json()).catch(() => ({ status: 'error', data: [] }))
         ])
-        .then(([logsRes, reqsRes, usersRes]) => {
+        .then(([logsRes, reqsRes, usersRes, quotasRes]) => {
             if (btn) {
                 btn.innerText = originalText;
                 btn.disabled = false;
             }
 
-            // Data already filtered by server via SQL MONTH()/YEAR()
-            let attendanceLogs = logsRes.data || [];
+            let attendanceLogs = (logsRes && logsRes.data) ? logsRes.data : [];
             let timeReqs = (reqsRes && reqsRes.time) ? reqsRes.time : [];
             let leaveReqs = (reqsRes && reqsRes.leave) ? reqsRes.leave : [];
+            let otherReqs = (reqsRes && Array.isArray(reqsRes.other)) ? reqsRes.other : [];
             let usersList = (usersRes && usersRes.data) ? usersRes.data : [];
+            let quotaList = (quotasRes && Array.isArray(quotasRes.data)) ? quotasRes.data : [];
 
             let monthNamesDict = {
                 '01': 'มกราคม', '02': 'กุมภาพันธ์', '03': 'มีนาคม', '04': 'เมษายน',
@@ -7179,13 +7170,19 @@
                 '09': 'กันยายน', '10': 'ตุลาคม', '11': 'พฤศจิกายน', '12': 'ธันวาคม'
             };
 
-            let now = new Date();
-            let dateStamp = `${now.getDate().toString().padStart(2, '0')}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getFullYear()}`;
-            
-            let periodLabel = (selM !== 'ALL' ? `เดือน_${selM}_` : 'ประวัติทั้งหมด_') + (selY !== 'ALL' ? `${selY}` : '');
-            let fileName = `รายงานการลงเวลาและคำขอ_ONE_UNITED_${periodLabel}.xls`;
+            let pad2 = (n) => String(n).padStart(2, '0');
+            let dateStamp = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + (now.getFullYear() + 543);
+            let timeStamp = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ' น.';
+            let issuerName = (typeof currentRealName !== 'undefined' && currentRealName) ? currentRealName : ((typeof currentUser !== 'undefined' && currentUser) ? currentUser : 'ฝ่ายทรัพยากรบุคคล (HR)');
 
-            let headerTitleLabel = (selM !== 'ALL' && monthNamesDict[selM] ? `ประจำเดือน ${monthNamesDict[selM]} ${selY !== 'ALL' ? parseInt(selY) + 543 : ''}` : `ประวัติทั้งหมด (ข้อมูล ณ วันที่ ${dateStamp})`);
+            let periodLabel = (selM !== 'ALL' ? ('เดือน_' + selM + '_') : 'ทั้งหมด_') + (selY !== 'ALL' ? selY : String(now.getFullYear()));
+            let fileName = 'รายงานฝ่ายบุคคล_ONE_UNITED_' + periodLabel + '.xls';
+
+            let headerPeriodText = (selM !== 'ALL' && monthNamesDict[selM])
+                ? ('ประจำเดือน ' + monthNamesDict[selM] + ' ' + (selY !== 'ALL' ? ('พ.ศ. ' + (parseInt(selY, 10) + 543)) : 'ทุกปี'))
+                : (selY !== 'ALL' ? ('ประจำปี พ.ศ. ' + (parseInt(selY, 10) + 543) + ' (ทุกเดือน)') : ('ข้อมูลประวัติทั้งหมด ณ วันที่ ' + dateStamp));
+
+            let quotaYearBE = parseInt(quotaYear, 10) + 543;
 
             function escapeXml(unsafe) {
                 if (unsafe === null || unsafe === undefined) return '';
@@ -7197,372 +7194,697 @@
                     .replace(/'/g, '&apos;');
             }
 
-            let excelContent = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:html="http://www.w3.org/TR/REC-html40">
- <Styles>
-  <Style ss:ID="Default" ss:Name="Normal">
-   <Alignment ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="10"/>
-  </Style>
-  <Style ss:ID="TitleStyle">
-   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="12" ss:Bold="1" ss:Color="#1E3A8A"/>
-   <Interior ss:Color="#DBEAFE" ss:Pattern="Solid"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="HeaderStyle">
-   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/>
-   <Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="DataStyle">
-   <Alignment ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="10"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="DataCenter">
-   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="10"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="DataBold">
-   <Alignment ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="StatusApproved">
-   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#166534"/>
-   <Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="StatusPending">
-   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#9A3412"/>
-   <Interior ss:Color="#FFEDD5" ss:Pattern="Solid"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="StatusRejected">
-   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#991B1B"/>
-   <Interior ss:Color="#FEE2E2" ss:Pattern="Solid"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
-   </Borders>
-  </Style>
- </Styles>
-
- <!-- WORKSHEET 1: ประวัติการลงเวลาและOT -->
- <Worksheet ss:Name="ประวัติการลงเวลาและOT">
-  <Table>
-   <Column ss:Width="40"/>
-   <Column ss:Width="140"/>
-   <Column ss:Width="180"/>
-   <Column ss:Width="110"/>
-   <Column ss:Width="200"/>
-   <Column ss:Width="100"/>
-   <Column ss:Width="100"/>
-   <Column ss:Width="100"/>
-   <Column ss:Width="130"/>
-   <Row ss:Height="35">
-    <Cell ss:MergeAcross="8" ss:StyleID="TitleStyle"><Data ss:Type="String">📊 รายงานประวัติการลงเวลาเข้า-ออกงาน และ OT (${escapeXml(headerTitleLabel)}) - ONE UNITED STAINLESS CO., LTD.</Data></Cell>
-   </Row>
-   <Row ss:Height="25">
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ลำดับ</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">วันที่-เวลา</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ชื่อ-นามสกุลพนักงาน</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">สถานะการลงเวลา</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">สถานที่ลงเวลา</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ละติจูด (Lat)</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ลองจิจูด (Lng)</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ระยะห่าง (เมตร)</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">รูปถ่ายสแกนใบหน้า</Data></Cell>
-   </Row>`;
-
-            if (attendanceLogs.length === 0) {
-                excelContent += `
-   <Row ss:Height="22">
-    <Cell ss:MergeAcross="8" ss:StyleID="DataCenter"><Data ss:Type="String">ไม่มีข้อมูลประวัติการลงเวลาในช่วงเดือนที่เลือก</Data></Cell>
-   </Row>`;
-            } else {
-                attendanceLogs.forEach((log, idx) => {
-                    let dt = escapeXml(log[0] || '-');
-                    let empName = escapeXml(log[1] || '-');
-                    let status = escapeXml(log[2] || '-');
-                    let lat = escapeXml(log[3] || '-');
-                    let lng = escapeXml(log[4] || '-');
-                    let dist = escapeXml(log[5] || '-');
-                    let loc = escapeXml(log[6] || '-');
-                    let imgUrl = log[7] || '-';
-                    let fullImgUrl = isValidImageUrl(imgUrl) ? escapeXml(getFullImageUrl(imgUrl)) : '-';
-
-                    excelContent += `
-   <Row ss:Height="22">
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="Number">${idx + 1}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${dt}</Data></Cell>
-    <Cell ss:StyleID="DataBold"><Data ss:Type="String">${empName}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${status}</Data></Cell>
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${loc}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${lat}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${lng}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${dist}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"${fullImgUrl !== '-' ? ` ss:HRef="${fullImgUrl}"` : ''}><Data ss:Type="String">${fullImgUrl !== '-' ? 'ดูรูปถ่าย' : '-'}</Data></Cell>
-   </Row>`;
-                });
+            function fmtNum(val) {
+                let n = parseFloat(val);
+                if (isNaN(n)) return 0;
+                return Math.round(n * 100) / 100;
             }
 
-            excelContent += `
-  </Table>
- </Worksheet>
+            function statusMeta(s) {
+                let st = String(s || 'Pending');
+                if (st === 'Approved') return { style: 'StatusApproved', text: 'อนุมัติแล้ว' };
+                if (st === 'Rejected') return { style: 'StatusRejected', text: 'ไม่อนุมัติ' };
+                return { style: 'StatusPending', text: 'รออนุมัติ' };
+            }
 
- <!-- WORKSHEET 2: คำขอแก้ไขเวลาทำงาน -->
- <Worksheet ss:Name="คำขอแก้ไขเวลาทำงาน">
-  <Table>
-   <Column ss:Width="120"/>
-   <Column ss:Width="140"/>
-   <Column ss:Width="180"/>
-   <Column ss:Width="130"/>
-   <Column ss:Width="150"/>
-   <Column ss:Width="200"/>
-   <Column ss:Width="120"/>
-   <Column ss:Width="130"/>
-   <Row ss:Height="35">
-    <Cell ss:MergeAcross="7" ss:StyleID="TitleStyle"><Data ss:Type="String">⏰ รายงานประวัติการยื่นคำขอแก้ไขเวลาทำงาน (${escapeXml(headerTitleLabel)}) - ONE UNITED STAINLESS CO., LTD.</Data></Cell>
-   </Row>
-   <Row ss:Height="25">
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">รหัสคำขอ</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">วันที่ยื่นคำขอ</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ชื่อ-นามสกุลพนักงาน</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ประเภทคำขอ</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">วันที่/เวลา ที่ขอปรับปรุง</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">เหตุผลของพนักงาน</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">สถานะการอนุมัติ HR</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">เอกสารหลักฐานแนบ</Data></Cell>
-   </Row>`;
+            function formatRoleLabel(role) {
+                let r = String(role || 'employee').toLowerCase();
+                if (r === 'hr' || r === 'admin') return 'HR / ผู้ดูแลระบบ';
+                if (r === 'supervisor' || r === 'manager') return 'หัวหน้างาน';
+                return 'พนักงาน';
+            }
+
+            function formatLeavePeriodText(r) {
+                let sDate = r[4] || '-';
+                let eDate = r[5] || '-';
+                let sTime = r[14] || '';
+                let eTime = r[15] || '';
+                let hrs = r[16] || '';
+                let selDates = r[17] || '';
+                if (sTime && eTime) {
+                    return sDate + ' (' + sTime + '-' + eTime + (hrs ? (', ' + hrs + ' ชม.') : '') + ')';
+                }
+                if (typeof formatSelectedLeaveDates === 'function') {
+                    let formatted = formatSelectedLeaveDates(sDate, eDate, selDates, r[6]);
+                    if (formatted && formatted !== '-') {
+                        return String(formatted).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                    }
+                }
+                if (sDate !== eDate && eDate !== '-') return sDate + ' ถึง ' + eDate;
+                return sDate;
+            }
+
+            function formatApproverText(approvedBy, targetApprover) {
+                let ab = String(approvedBy || '').trim();
+                let ta = String(targetApprover || '').trim();
+                if (ab) return ab;
+                if (ta) return ta + ' (รอ)';
+                return 'HR';
+            }
+
+            function pushLetterhead(parts, lastColIdx, reportTitle, customPeriod) {
+                let pText = customPeriod || headerPeriodText;
+                parts.push(
+                    '   <Row ss:Height="32">' +
+                    '<Cell ss:MergeAcross="' + lastColIdx + '" ss:StyleID="CorpBanner">' +
+                    '<Data ss:Type="String">บริษัท วัน ยูไนเต็ด สแตนเลส จำกัด  |  ONE UNITED STAINLESS CO., LTD.</Data>' +
+                    '</Cell></Row>',
+                    '   <Row ss:Height="24">' +
+                    '<Cell ss:MergeAcross="' + lastColIdx + '" ss:StyleID="SubBanner">' +
+                    '<Data ss:Type="String">' + escapeXml(reportTitle + '  —  ' + pText) + '</Data>' +
+                    '</Cell></Row>',
+                    '   <Row ss:Height="20">' +
+                    '<Cell ss:MergeAcross="' + lastColIdx + '" ss:StyleID="MetaBar">' +
+                    '<Data ss:Type="String">' + escapeXml('จัดทำเมื่อ: ' + dateStamp + ' เวลา ' + timeStamp + '   |   ผู้ออกรายงาน: ' + issuerName + '   |   ระบบลงเวลาออนไลน์ v3.1') + '</Data>' +
+                    '</Cell></Row>',
+                    '   <Row ss:Height="8"><Cell ss:MergeAcross="' + lastColIdx + '" ss:StyleID="Spacer"/></Row>'
+                );
+            }
+
+            function buildPrintOptions(landscape, headerRows) {
+                return '  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">' +
+                    '<PageSetup>' +
+                    '<Layout x:Orientation="' + (landscape ? 'Landscape' : 'Portrait') + '"/>' +
+                    '<PageMargins x:Bottom="0.45" x:Left="0.35" x:Right="0.35" x:Top="0.45"/>' +
+                    '</PageSetup>' +
+                    '<Print><ValidPrinterInfo/><FitWidth>1</FitWidth><FitHeight>0</FitHeight></Print>' +
+                    '<FreezePanes/><FrozenNoSplit/>' +
+                    '<SplitHorizontal>' + headerRows + '</SplitHorizontal>' +
+                    '<TopRowBottomPane>' + headerRows + '</TopRowBottomPane>' +
+                    '<ActivePane>2</ActivePane>' +
+                    '</WorksheetOptions>';
+            }
+
+            let parts = [];
+            parts.push(
+                '<?xml version="1.0" encoding="UTF-8"?>',
+                '<?mso-application progid="Excel.Sheet"?>',
+                '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"',
+                ' xmlns:o="urn:schemas-microsoft-com:office:office"',
+                ' xmlns:x="urn:schemas-microsoft-com:office:excel"',
+                ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"',
+                ' xmlns:html="http://www.w3.org/TR/REC-html40">',
+                ' <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">',
+                '  <Title>' + escapeXml('รายงานฝ่ายบุคคล ONE UNITED - ' + headerPeriodText) + '</Title>',
+                '  <Author>' + escapeXml(issuerName) + '</Author>',
+                '  <Company>ONE UNITED STAINLESS CO., LTD.</Company>',
+                '  <Created>' + now.toISOString() + '</Created>',
+                ' </DocumentProperties>',
+                ' <Styles>',
+                '  <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Color="#1E293B"/></Style>',
+                '  <Style ss:ID="CorpBanner"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="13" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0F172A" ss:Pattern="Solid"/></Style>',
+                '  <Style ss:ID="SubBanner"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="11" ss:Bold="1" ss:Color="#E2E8F0"/><Interior ss:Color="#1E3A5F" ss:Pattern="Solid"/></Style>',
+                '  <Style ss:ID="MetaBar"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="9" ss:Italic="1" ss:Color="#475569"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>',
+                '  <Style ss:ID="Spacer"><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>',
+                '  <Style ss:ID="KpiLabel"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="9" ss:Bold="1" ss:Color="#0F766E"/><Interior ss:Color="#F0FDFA" ss:Pattern="Solid"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#99F6E4"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#99F6E4"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#99F6E4"/></Borders></Style>',
+                '  <Style ss:ID="KpiValue"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="12" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#F0FDFA" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F766E"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#99F6E4"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#99F6E4"/></Borders></Style>',
+                '  <Style ss:ID="HeaderNavy"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E3A5F" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#334155"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#334155"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/></Borders></Style>',
+                '  <Style ss:ID="HeaderTeal"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0F766E" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#14B8A6"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#14B8A6"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/></Borders></Style>',
+                '  <Style ss:ID="HeaderSlate"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#334155" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#475569"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#475569"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/></Borders></Style>',
+                '  <Style ss:ID="HeaderAmber"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#B45309" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#78350F"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D97706"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D97706"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#78350F"/></Borders></Style>',
+                '  <Style ss:ID="HeaderIndigo"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#3730A3" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E1B4B"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4F46E5"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4F46E5"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E1B4B"/></Borders></Style>',
+                '  <Style ss:ID="HeaderBlue"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0369A1" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0C4A6E"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0284C7"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0284C7"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0C4A6E"/></Borders></Style>',
+                '  <Style ss:ID="DataL"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Color="#1E293B"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="DataLAlt"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Color="#1E293B"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="DataC"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Color="#1E293B"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="DataCAlt"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Color="#1E293B"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="DataBold"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="DataBoldAlt"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="NumC"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Color="#0F172A"/><NumberFormat ss:Format="#,##0.##"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="NumCAlt"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Color="#0F172A"/><NumberFormat ss:Format="#,##0.##"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="NegNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#991B1B"/><NumberFormat ss:Format="#,##0.##"/><Interior ss:Color="#FEE2E2" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCA5A5"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCA5A5"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCA5A5"/></Borders></Style>',
+                '  <Style ss:ID="NoteAmber"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Prompt" ss:Size="9" ss:Color="#92400E"/><Interior ss:Color="#FFFBEB" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDE68A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="BadgeOffice"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="9" ss:Bold="1" ss:Color="#1D4ED8"/><Interior ss:Color="#EFF6FF" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="BadgeStaff"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="9" ss:Bold="1" ss:Color="#334155"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="BadgeOtOn"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="9" ss:Bold="1" ss:Color="#0F766E"/><Interior ss:Color="#CCFBF1" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="BadgeOtOff"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="9" ss:Color="#64748B"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="StatusApproved"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#166534"/><Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BBF7D0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="StatusPending"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#9A3412"/><Interior ss:Color="#FFEDD5" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FED7AA"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="StatusRejected"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#991B1B"/><Interior ss:Color="#FEE2E2" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FECACA"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="LinkStyle"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Underline="Single" ss:Color="#0369A1"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>',
+                '  <Style ss:ID="TotalLabel"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1E3A5F"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1E3A5F"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>',
+                '  <Style ss:ID="TotalNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/><NumberFormat ss:Format="#,##0.##"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1E3A5F"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1E3A5F"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>',
+                '  <Style ss:ID="SigTitle"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/></Borders></Style>',
+                '  <Style ss:ID="SigLine"><Alignment ss:Horizontal="Center" ss:Vertical="Bottom"/><Font ss:FontName="Prompt" ss:Size="10" ss:Color="#334155"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/></Borders></Style>',
+                '  <Style ss:ID="SigFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Prompt" ss:Size="9" ss:Color="#475569"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/></Borders></Style>',
+                ' </Styles>'
+            );
+
+            // ================= COMPUTE EXECUTIVE SUMMARY STATS =================
+            let summaryRows = [];
+            let totPresent = 0, totLate = 0, totOt = 0, totLeave = 0, totUnpaid = 0;
+
+            usersList.forEach((u) => {
+                let rawUser = u[0] || '';
+                let role = u[2] || 'employee';
+                let realName = u[3] || rawUser;
+                let staffType = (u[6] === 'office') ? 'office' : 'staff';
+                let allowOt = (u[7] === 0 || u[7] === '0') ? 0 : 1;
+
+                let uLogs = attendanceLogs.filter(l => (l[8] && l[8] === rawUser) || l[1] === realName || l[1] === rawUser);
+                let uLeaves = leaveReqs.filter(l =>
+                    ((l[11] && l[11] === rawUser) || l[2] === realName || l[2] === rawUser) &&
+                    (l[10] === 'Approved' || l[9] === 'Approved')
+                );
+
+                let presentCount = uLogs.filter(l => l[2] && l[2].includes('เข้างาน')).length;
+                let otCount = uLogs.filter(l => l[2] && l[2].includes('OT')).length;
+                let lateCount = uLogs.filter(l => {
+                    if (l[2] && l[2].includes('เข้างาน') && !l[2].includes('ลืม') && !l[2].includes('OT')) {
+                        let timePart = l[0] ? String(l[0]).split(' ')[1] : '';
+                        return parseTimeToMinutes(timePart) > parseTimeToMinutes(workConfig.start);
+                    }
+                    return false;
+                }).length;
+
+                let leaveDaysCount = 0;
+                let unpaidDaysCount = 0;
+                uLeaves.forEach(curr => {
+                    let d = parseFloat(curr[6]);
+                    if (isNaN(d)) {
+                        let hrs = parseFloat(curr[16]);
+                        d = (!isNaN(hrs) && hrs > 0) ? Math.round((hrs / 8) * 100) / 100 : 1;
+                    }
+                    let lt = String(curr[3] || '');
+                    if (lt.includes('ไม่รับค่าจ้าง')) {
+                        unpaidDaysCount += d;
+                    } else {
+                        leaveDaysCount += d;
+                    }
+                });
+
+                leaveDaysCount = fmtNum(leaveDaysCount);
+                unpaidDaysCount = fmtNum(unpaidDaysCount);
+
+                totPresent += presentCount;
+                totLate += lateCount;
+                totOt += otCount;
+                totLeave += leaveDaysCount;
+                totUnpaid += unpaidDaysCount;
+
+                summaryRows.push({
+                    uname: rawUser || '-',
+                    realName: realName || '-',
+                    staffType: staffType,
+                    allowOt: allowOt,
+                    roleLabel: formatRoleLabel(role),
+                    presentCount: presentCount,
+                    lateCount: lateCount,
+                    otCount: otCount,
+                    leaveDaysCount: leaveDaysCount,
+                    unpaidDaysCount: unpaidDaysCount
+                });
+            });
+
+            // ================= SHEET 1: สรุปสถิติพนักงาน =================
+            parts.push(
+                ' <Worksheet ss:Name="สรุปสถิติพนักงาน">',
+                '  <Table>',
+                '   <Column ss:Width="44"/>',
+                '   <Column ss:Width="115"/>',
+                '   <Column ss:Width="185"/>',
+                '   <Column ss:Width="105"/>',
+                '   <Column ss:Width="82"/>',
+                '   <Column ss:Width="112"/>',
+                '   <Column ss:Width="88"/>',
+                '   <Column ss:Width="82"/>',
+                '   <Column ss:Width="82"/>',
+                '   <Column ss:Width="90"/>',
+                '   <Column ss:Width="98"/>'
+            );
+            pushLetterhead(parts, 10, 'รายงานสรุปสถิติการทำงาน การทำ OT และวันลาของพนักงาน');
+
+            // Executive KPI Strip
+            parts.push(
+                '   <Row ss:Height="19">' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiLabel"><Data ss:Type="String">จำนวนพนักงานทั้งหมด (คน)</Data></Cell>' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiLabel"><Data ss:Type="String">มาทำงานรวม (ครั้ง/วัน)</Data></Cell>' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiLabel"><Data ss:Type="String">เข้าสายรวม (ครั้ง)</Data></Cell>' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiLabel"><Data ss:Type="String">ทำ OT รวม (ครั้ง)</Data></Cell>' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiLabel"><Data ss:Type="String">ลาอนุมัติรวม (วัน)</Data></Cell>' +
+                '<Cell ss:StyleID="KpiLabel"><Data ss:Type="String">ไม่รับค่าจ้าง (วัน)</Data></Cell>' +
+                '</Row>',
+                '   <Row ss:Height="26">' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiValue"><Data ss:Type="Number">' + summaryRows.length + '</Data></Cell>' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiValue"><Data ss:Type="Number">' + totPresent + '</Data></Cell>' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiValue"><Data ss:Type="Number">' + totLate + '</Data></Cell>' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiValue"><Data ss:Type="Number">' + totOt + '</Data></Cell>' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="KpiValue"><Data ss:Type="Number">' + fmtNum(totLeave) + '</Data></Cell>' +
+                '<Cell ss:StyleID="KpiValue"><Data ss:Type="Number">' + fmtNum(totUnpaid) + '</Data></Cell>' +
+                '</Row>',
+                '   <Row ss:Height="8"><Cell ss:MergeAcross="10" ss:StyleID="Spacer"/></Row>',
+                '   <Row ss:Height="28">' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ลำดับ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ชื่อผู้ใช้</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ชื่อ-นามสกุลจริง</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">ประเภทพนักงาน</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">สิทธิ์ OT</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ระดับสิทธิ์</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">มาทำงาน (วัน)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">เข้าสาย (ครั้ง)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ทำ OT (ครั้ง)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ลาอนุมัติ (วัน)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderAmber"><Data ss:Type="String">ไม่รับค่าจ้าง (วัน)</Data></Cell>' +
+                '</Row>'
+            );
+
+            if (summaryRows.length === 0) {
+                parts.push('   <Row ss:Height="24"><Cell ss:MergeAcross="10" ss:StyleID="DataC"><Data ss:Type="String">ไม่มีข้อมูลรายชื่อพนักงาน</Data></Cell></Row>');
+            } else {
+                summaryRows.forEach((s, idx) => {
+                    let alt = (idx % 2 === 1) ? 'Alt' : '';
+                    let typeBadge = s.staffType === 'office'
+                        ? '<Cell ss:StyleID="BadgeOffice"><Data ss:Type="String">พนักงานออฟฟิศ</Data></Cell>'
+                        : '<Cell ss:StyleID="BadgeStaff"><Data ss:Type="String">พนักงานทั่วไป</Data></Cell>';
+                    let otBadge = s.allowOt === 1
+                        ? '<Cell ss:StyleID="BadgeOtOn"><Data ss:Type="String">มี OT</Data></Cell>'
+                        : '<Cell ss:StyleID="BadgeOtOff"><Data ss:Type="String">ไม่มี OT</Data></Cell>';
+
+                    parts.push(
+                        '   <Row ss:Height="23">' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="Number">' + (idx + 1) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(s.uname) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataBold' + alt + '"><Data ss:Type="String">' + escapeXml(s.realName) + '</Data></Cell>' +
+                        typeBadge +
+                        otBadge +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(s.roleLabel) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + s.presentCount + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + s.lateCount + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + s.otCount + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + s.leaveDaysCount + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + s.unpaidDaysCount + '</Data></Cell>' +
+                        '</Row>'
+                    );
+                });
+
+                parts.push(
+                    '   <Row ss:Height="25">' +
+                    '<Cell ss:MergeAcross="5" ss:StyleID="TotalLabel"><Data ss:Type="String">รวมทั้งสิ้น (' + summaryRows.length + ' คน) :</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + totPresent + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + totLate + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + totOt + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(totLeave) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(totUnpaid) + '</Data></Cell>' +
+                    '</Row>'
+                );
+            }
+
+            // Formal 3-Column Signature Block
+            parts.push(
+                '   <Row ss:Height="18"><Cell ss:MergeAcross="10" ss:StyleID="Spacer"/></Row>',
+                '   <Row ss:Height="24">' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigTitle"><Data ss:Type="String">ผู้จัดทำรายงาน (ฝ่ายทรัพยากรบุคคล)</Data></Cell>' +
+                '<Cell ss:StyleID="Spacer"/>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigTitle"><Data ss:Type="String">ผู้ตรวจสอบ</Data></Cell>' +
+                '<Cell ss:StyleID="Spacer"/>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigTitle"><Data ss:Type="String">ผู้อนุมัติ</Data></Cell>' +
+                '</Row>',
+                '   <Row ss:Height="42">' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigLine"><Data ss:Type="String">ลงชื่อ ..........................................</Data></Cell>' +
+                '<Cell ss:StyleID="Spacer"/>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigLine"><Data ss:Type="String">ลงชื่อ ..........................................</Data></Cell>' +
+                '<Cell ss:StyleID="Spacer"/>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigLine"><Data ss:Type="String">ลงชื่อ ..........................................</Data></Cell>' +
+                '</Row>',
+                '   <Row ss:Height="22">' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigLine"><Data ss:Type="String">( .............................................. )</Data></Cell>' +
+                '<Cell ss:StyleID="Spacer"/>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigLine"><Data ss:Type="String">( .............................................. )</Data></Cell>' +
+                '<Cell ss:StyleID="Spacer"/>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigLine"><Data ss:Type="String">( .............................................. )</Data></Cell>' +
+                '</Row>',
+                '   <Row ss:Height="22">' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigFoot"><Data ss:Type="String">วันที่ ........ / ........ / ............</Data></Cell>' +
+                '<Cell ss:StyleID="Spacer"/>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigFoot"><Data ss:Type="String">วันที่ ........ / ........ / ............</Data></Cell>' +
+                '<Cell ss:StyleID="Spacer"/>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="SigFoot"><Data ss:Type="String">วันที่ ........ / ........ / ............</Data></Cell>' +
+                '</Row>',
+                '  </Table>',
+                buildPrintOptions(true, 8),
+                ' </Worksheet>'
+            );
+
+            // ================= SHEET 2: ประวัติการลงเวลาและOT =================
+            parts.push(
+                ' <Worksheet ss:Name="ประวัติการลงเวลาและOT">',
+                '  <Table>',
+                '   <Column ss:Width="42"/>',
+                '   <Column ss:Width="130"/>',
+                '   <Column ss:Width="170"/>',
+                '   <Column ss:Width="112"/>',
+                '   <Column ss:Width="170"/>',
+                '   <Column ss:Width="220"/>',
+                '   <Column ss:Width="88"/>',
+                '   <Column ss:Width="88"/>',
+                '   <Column ss:Width="85"/>',
+                '   <Column ss:Width="98"/>'
+            );
+            pushLetterhead(parts, 9, 'รายงานประวัติการลงเวลาเข้า-ออกงาน และ OT');
+            parts.push(
+                '   <Row ss:Height="28">' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ลำดับ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">วันที่-เวลา</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ชื่อ-นามสกุลพนักงาน</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">สถานะการลงเวลา</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">สถานที่ / ผู้อนุมัติ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderAmber"><Data ss:Type="String">หมายเหตุการแก้ไขเวลา</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderSlate"><Data ss:Type="String">ละติจูด (Lat)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderSlate"><Data ss:Type="String">ลองจิจูด (Lng)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderSlate"><Data ss:Type="String">ระยะห่าง (ม.)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderBlue"><Data ss:Type="String">รูปถ่ายสแกน</Data></Cell>' +
+                '</Row>'
+            );
+
+            if (attendanceLogs.length === 0) {
+                parts.push('   <Row ss:Height="24"><Cell ss:MergeAcross="9" ss:StyleID="DataC"><Data ss:Type="String">ไม่มีข้อมูลประวัติการลงเวลาในช่วงเวลาที่เลือก</Data></Cell></Row>');
+            } else {
+                attendanceLogs.forEach((log, idx) => {
+                    let alt = (idx % 2 === 1) ? 'Alt' : '';
+                    let noteStr = String(log[9] || '').trim();
+                    let imgUrl = log[7] || '-';
+                    let fullImgUrl = isValidImageUrl(imgUrl) ? escapeXml(getFullImageUrl(imgUrl)) : '-';
+                    let rowH = noteStr.length > 45 ? 32 : 22;
+
+                    parts.push(
+                        '   <Row ss:Height="' + rowH + '">' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="Number">' + (idx + 1) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(log[0] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataBold' + alt + '"><Data ss:Type="String">' + escapeXml(log[1] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(log[2] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(log[6] || '-') + '</Data></Cell>' +
+                        (noteStr
+                            ? '<Cell ss:StyleID="NoteAmber"><Data ss:Type="String">' + escapeXml(noteStr) + '</Data></Cell>'
+                            : '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">-</Data></Cell>') +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(log[3] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(log[4] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(log[5] || '-') + '</Data></Cell>' +
+                        (fullImgUrl !== '-'
+                            ? '<Cell ss:StyleID="LinkStyle" ss:HRef="' + fullImgUrl + '"><Data ss:Type="String">เปิดดูรูปถ่าย</Data></Cell>'
+                            : '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">-</Data></Cell>') +
+                        '</Row>'
+                    );
+                });
+            }
+            parts.push('  </Table>', buildPrintOptions(true, 5), ' </Worksheet>');
+
+            // ================= SHEET 3: คำขอแก้ไขเวลาทำงาน =================
+            parts.push(
+                ' <Worksheet ss:Name="คำขอแก้ไขเวลาทำงาน">',
+                '  <Table>',
+                '   <Column ss:Width="112"/>',
+                '   <Column ss:Width="128"/>',
+                '   <Column ss:Width="165"/>',
+                '   <Column ss:Width="120"/>',
+                '   <Column ss:Width="135"/>',
+                '   <Column ss:Width="135"/>',
+                '   <Column ss:Width="200"/>',
+                '   <Column ss:Width="130"/>',
+                '   <Column ss:Width="95"/>',
+                '   <Column ss:Width="105"/>'
+            );
+            pushLetterhead(parts, 9, 'รายงานประวัติการยื่นคำขอแก้ไขเวลาทำงาน');
+            parts.push(
+                '   <Row ss:Height="28">' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">รหัสคำขอ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">วันที่ยื่นคำขอ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ชื่อ-นามสกุลพนักงาน</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ประเภทคำขอ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderAmber"><Data ss:Type="String">เวลาเดิม (กรณีแก้ไข)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">วันที่/เวลาที่ขอปรับปรุง</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">เหตุผลของพนักงาน</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderSlate"><Data ss:Type="String">ผู้อนุมัติ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">สถานะ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderBlue"><Data ss:Type="String">เอกสารหลักฐาน</Data></Cell>' +
+                '</Row>'
+            );
 
             if (timeReqs.length === 0) {
-                excelContent += `
-   <Row ss:Height="22">
-    <Cell ss:MergeAcross="7" ss:StyleID="DataCenter"><Data ss:Type="String">ไม่มีรายการคำขอแก้ไขเวลาทำงานในช่วงเดือนที่เลือก</Data></Cell>
-   </Row>`;
+                parts.push('   <Row ss:Height="24"><Cell ss:MergeAcross="9" ss:StyleID="DataC"><Data ss:Type="String">ไม่มีรายการคำขอแก้ไขเวลาทำงานในช่วงเวลาที่เลือก</Data></Cell></Row>');
             } else {
-                timeReqs.forEach((r) => {
-                    let reqId = escapeXml(r[0] || '-');
-                    let reqDate = escapeXml(r[1] || '-');
-                    let empName = escapeXml(r[2] || '-');
-                    let reqType = escapeXml(r[3] || '-');
-                    let targetDetail = escapeXml(r[4] || '-');
-                    let reason = escapeXml(r[5] || '-');
-                    let status = r[8] || r[7] || 'Pending';
+                timeReqs.forEach((r, idx) => {
+                    let alt = (idx % 2 === 1) ? 'Alt' : '';
+                    let sm = statusMeta(r[8] || r[7]);
+                    let origDt = String(r[13] || '').trim();
+                    let approver = formatApproverText(r[11], r[10]);
                     let imgUrl = r[6] || '-';
                     let fullImgUrl = isValidImageUrl(imgUrl) ? escapeXml(getFullImageUrl(imgUrl)) : '-';
 
-                    let statusStyle = status === 'Approved' ? 'StatusApproved' : (status === 'Rejected' ? 'StatusRejected' : 'StatusPending');
-                    let statusTxt = status === 'Approved' ? 'อนุมัติแล้ว' : (status === 'Rejected' ? 'ไม่อนุมัติ' : 'รอตรวจสอบ');
-
-                    excelContent += `
-   <Row ss:Height="22">
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${reqId}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${reqDate}</Data></Cell>
-    <Cell ss:StyleID="DataBold"><Data ss:Type="String">${empName}</Data></Cell>
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${reqType}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${targetDetail}</Data></Cell>
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${reason}</Data></Cell>
-    <Cell ss:StyleID="${statusStyle}"><Data ss:Type="String">${statusTxt}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"${fullImgUrl !== '-' ? ` ss:HRef="${fullImgUrl}"` : ''}><Data ss:Type="String">${fullImgUrl !== '-' ? 'ดูเอกสารหลักฐาน' : '-'}</Data></Cell>
-   </Row>`;
+                    parts.push(
+                        '   <Row ss:Height="24">' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(r[0] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(r[1] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataBold' + alt + '"><Data ss:Type="String">' + escapeXml(r[2] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(r[3] || '-') + '</Data></Cell>' +
+                        (origDt
+                            ? '<Cell ss:StyleID="NoteAmber"><Data ss:Type="String">' + escapeXml(origDt) + '</Data></Cell>'
+                            : '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">-</Data></Cell>') +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(r[4] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(r[5] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(approver) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="' + sm.style + '"><Data ss:Type="String">' + sm.text + '</Data></Cell>' +
+                        (fullImgUrl !== '-'
+                            ? '<Cell ss:StyleID="LinkStyle" ss:HRef="' + fullImgUrl + '"><Data ss:Type="String">เปิดดูเอกสาร</Data></Cell>'
+                            : '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">-</Data></Cell>') +
+                        '</Row>'
+                    );
                 });
             }
+            parts.push('  </Table>', buildPrintOptions(true, 5), ' </Worksheet>');
 
-            excelContent += `
-  </Table>
- </Worksheet>
-
- <!-- WORKSHEET 3: คำขอลาหยุดงาน -->
- <Worksheet ss:Name="คำขอลาหยุดงาน">
-  <Table>
-   <Column ss:Width="120"/>
-   <Column ss:Width="140"/>
-   <Column ss:Width="180"/>
-   <Column ss:Width="120"/>
-   <Column ss:Width="110"/>
-   <Column ss:Width="110"/>
-   <Column ss:Width="90"/>
-   <Column ss:Width="180"/>
-   <Column ss:Width="120"/>
-   <Column ss:Width="130"/>
-   <Row ss:Height="35">
-    <Cell ss:MergeAcross="9" ss:StyleID="TitleStyle"><Data ss:Type="String">🗓️ รายงานประวัติการยื่นคำขอลาหยุดงาน (${escapeXml(headerTitleLabel)}) - ONE UNITED STAINLESS CO., LTD.</Data></Cell>
-   </Row>
-   <Row ss:Height="25">
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">รหัสคำขอ</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">วันที่ยื่นคำขอ</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ชื่อ-นามสกุลพนักงาน</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ประเภทการลา</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">วันที่เริ่มลา</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">วันที่สิ้นสุดลา</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">จำนวนวันลา</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">เหตุผลการขอลา</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">สถานะการอนุมัติ HR</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ใบรับรองแพทย์/เอกสารแนบ</Data></Cell>
-   </Row>`;
+            // ================= SHEET 4: คำขอลาหยุดงาน =================
+            parts.push(
+                ' <Worksheet ss:Name="คำขอลาหยุดงาน">',
+                '  <Table>',
+                '   <Column ss:Width="112"/>',
+                '   <Column ss:Width="128"/>',
+                '   <Column ss:Width="165"/>',
+                '   <Column ss:Width="118"/>',
+                '   <Column ss:Width="210"/>',
+                '   <Column ss:Width="76"/>',
+                '   <Column ss:Width="195"/>',
+                '   <Column ss:Width="130"/>',
+                '   <Column ss:Width="95"/>',
+                '   <Column ss:Width="105"/>'
+            );
+            pushLetterhead(parts, 9, 'รายงานประวัติการยื่นคำขอลาหยุดงาน');
+            parts.push(
+                '   <Row ss:Height="28">' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">รหัสคำขอ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">วันที่ยื่นคำขอ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ชื่อ-นามสกุลพนักงาน</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">ประเภทการลา</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">วันที่ลา / ช่วงเวลา</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">จำนวน (วัน)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">เหตุผลการขอลา</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderSlate"><Data ss:Type="String">ผู้อนุมัติ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">สถานะ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderBlue"><Data ss:Type="String">เอกสารแนบ</Data></Cell>' +
+                '</Row>'
+            );
 
             if (leaveReqs.length === 0) {
-                excelContent += `
-   <Row ss:Height="22">
-    <Cell ss:MergeAcross="9" ss:StyleID="DataCenter"><Data ss:Type="String">ไม่มีรายการคำขอลาหยุดงานในช่วงเดือนที่เลือก</Data></Cell>
-   </Row>`;
+                parts.push('   <Row ss:Height="24"><Cell ss:MergeAcross="9" ss:StyleID="DataC"><Data ss:Type="String">ไม่มีรายการคำขอลาหยุดงานในช่วงเวลาที่เลือก</Data></Cell></Row>');
             } else {
-                leaveReqs.forEach((r) => {
-                    let reqId = escapeXml(r[0] || '-');
-                    let reqDate = escapeXml(r[1] || '-');
-                    let empName = escapeXml(r[2] || '-');
-                    let leaveType = escapeXml(r[3] || '-');
-                    let startDate = escapeXml(r[4] || '-');
-                    let endDate = escapeXml(r[5] || '-');
-                    let daysCount = escapeXml(r[6] || '-');
-                    let reason = escapeXml(r[7] || '-');
-                    let status = r[10] || r[9] || 'Pending';
+                leaveReqs.forEach((r, idx) => {
+                    let alt = (idx % 2 === 1) ? 'Alt' : '';
+                    let sm = statusMeta(r[10] || r[9]);
+                    let periodText = formatLeavePeriodText(r);
+                    let daysNum = fmtNum(r[6]);
+                    let approver = formatApproverText(r[13], r[12]);
                     let imgUrl = r[8] || '-';
                     let fullImgUrl = isValidImageUrl(imgUrl) ? escapeXml(getFullImageUrl(imgUrl)) : '-';
+                    let rowH = periodText.length > 38 ? 34 : 24;
 
-                    let statusStyle = status === 'Approved' ? 'StatusApproved' : (status === 'Rejected' ? 'StatusRejected' : 'StatusPending');
-                    let statusTxt = status === 'Approved' ? 'อนุมัติแล้ว' : (status === 'Rejected' ? 'ไม่อนุมัติ' : 'รอตรวจสอบ');
-
-                    excelContent += `
-   <Row ss:Height="22">
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${reqId}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${reqDate}</Data></Cell>
-    <Cell ss:StyleID="DataBold"><Data ss:Type="String">${empName}</Data></Cell>
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${leaveType}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${startDate}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${endDate}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${daysCount} วัน</Data></Cell>
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${reason}</Data></Cell>
-    <Cell ss:StyleID="${statusStyle}"><Data ss:Type="String">${statusTxt}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"${fullImgUrl !== '-' ? ` ss:HRef="${fullImgUrl}"` : ''}><Data ss:Type="String">${fullImgUrl !== '-' ? 'ดูเอกสารแนบ' : '-'}</Data></Cell>
-   </Row>`;
+                    parts.push(
+                        '   <Row ss:Height="' + rowH + '">' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(r[0] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(r[1] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataBold' + alt + '"><Data ss:Type="String">' + escapeXml(r[2] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(r[3] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(periodText) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + daysNum + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(r[7] || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(approver) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="' + sm.style + '"><Data ss:Type="String">' + sm.text + '</Data></Cell>' +
+                        (fullImgUrl !== '-'
+                            ? '<Cell ss:StyleID="LinkStyle" ss:HRef="' + fullImgUrl + '"><Data ss:Type="String">เปิดดูเอกสาร</Data></Cell>'
+                            : '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">-</Data></Cell>') +
+                        '</Row>'
+                    );
                 });
             }
+            parts.push('  </Table>', buildPrintOptions(true, 5), ' </Worksheet>');
 
-            excelContent += `
-  </Table>
- </Worksheet>
+            // ================= SHEET 5: โควต้าและยอดวันลา =================
+            parts.push(
+                ' <Worksheet ss:Name="โควต้าและยอดวันลา">',
+                '  <Table>',
+                '   <Column ss:Width="42"/>',
+                '   <Column ss:Width="178"/>',
+                '   <Column ss:Width="66"/>',
+                '   <Column ss:Width="60"/>',
+                '   <Column ss:Width="66"/>',
+                '   <Column ss:Width="66"/>',
+                '   <Column ss:Width="60"/>',
+                '   <Column ss:Width="66"/>',
+                '   <Column ss:Width="66"/>',
+                '   <Column ss:Width="60"/>',
+                '   <Column ss:Width="66"/>',
+                '   <Column ss:Width="92"/>',
+                '   <Column ss:Width="96"/>'
+            );
+            pushLetterhead(parts, 12, 'รายงานสรุปโควต้าและยอดวันลาคงเหลือรายบุคคล', 'ประจำปี พ.ศ. ' + quotaYearBE + ' (ค.ศ. ' + quotaYear + ')');
+            parts.push(
+                '   <Row ss:Height="24">' +
+                '<Cell ss:MergeAcross="1" ss:StyleID="HeaderNavy"><Data ss:Type="String">ข้อมูลพนักงาน</Data></Cell>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="HeaderTeal"><Data ss:Type="String">ลาป่วย (วัน)</Data></Cell>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="HeaderBlue"><Data ss:Type="String">ลากิจ (วัน)</Data></Cell>' +
+                '<Cell ss:MergeAcross="2" ss:StyleID="HeaderIndigo"><Data ss:Type="String">ลาพักร้อน (วัน)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderAmber"><Data ss:Type="String">ไม่รับค่าจ้าง</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderSlate"><Data ss:Type="String">รออนุมัติ</Data></Cell>' +
+                '</Row>',
+                '   <Row ss:Height="24">' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ลำดับ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ชื่อ-นามสกุลพนักงาน</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">โควต้า</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">ใช้ไป</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">คงเหลือ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderBlue"><Data ss:Type="String">โควต้า</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderBlue"><Data ss:Type="String">ใช้ไป</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderBlue"><Data ss:Type="String">คงเหลือ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderIndigo"><Data ss:Type="String">โควต้า</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderIndigo"><Data ss:Type="String">ใช้ไป</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderIndigo"><Data ss:Type="String">คงเหลือ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderAmber"><Data ss:Type="String">ใช้ไป (วัน)</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderSlate"><Data ss:Type="String">รวม (วัน)</Data></Cell>' +
+                '</Row>'
+            );
 
- <!-- WORKSHEET 4: สรุปสถิติพนักงาน -->
- <Worksheet ss:Name="สรุปสถิติพนักงาน">
-  <Table>
-   <Column ss:Width="40"/>
-   <Column ss:Width="150"/>
-   <Column ss:Width="200"/>
-   <Column ss:Width="100"/>
-   <Column ss:Width="120"/>
-   <Column ss:Width="120"/>
-   <Column ss:Width="120"/>
-   <Column ss:Width="120"/>
-   <Row ss:Height="35">
-    <Cell ss:MergeAcross="7" ss:StyleID="TitleStyle"><Data ss:Type="String">👥 รายงานสรุปสถิติจำนวนวันทำงาน OT และใบลา รายพนักงาน (${escapeXml(headerTitleLabel)}) - ONE UNITED STAINLESS CO., LTD.</Data></Cell>
-   </Row>
-   <Row ss:Height="25">
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ลำดับ</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ชื่อเข้าใช้งาน (Username)</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ชื่อ-นามสกุลจริง</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">ระดับสิทธิ์</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">จำนวนวันมาทำงาน</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">จำนวนครั้งเข้าสาย</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">จำนวนครั้งทำ OT</Data></Cell>
-    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">จำนวนวันลาหยุด</Data></Cell>
-   </Row>`;
-
-            if (usersList.length === 0) {
-                excelContent += `
-   <Row ss:Height="22">
-    <Cell ss:MergeAcross="7" ss:StyleID="DataCenter"><Data ss:Type="String">ไม่มีข้อมูลรายชื่อพนักงาน</Data></Cell>
-   </Row>`;
+            if (quotaList.length === 0) {
+                parts.push('   <Row ss:Height="24"><Cell ss:MergeAcross="12" ss:StyleID="DataC"><Data ss:Type="String">ไม่มีข้อมูลโควต้าวันลาสำหรับปี ' + quotaYearBE + '</Data></Cell></Row>');
             } else {
-                usersList.forEach((u, idx) => {
-                    let uname = escapeXml(u[0] || '-');
-                    let role = escapeXml(u[2] || 'employee');
-                    let realName = escapeXml(u[3] || uname);
+                let qTot = { sq:0, su:0, sr:0, pq:0, pu:0, pr:0, vq:0, vu:0, vr:0, uu:0, pend:0 };
+                quotaList.forEach((item, idx) => {
+                    let alt = (idx % 2 === 1) ? 'Alt' : '';
+                    let q = item.quota || {};
+                    let u = item.used || {};
+                    let rem = item.remaining || {};
+                    let pd = item.pending || {};
 
-                    let uLogs = attendanceLogs.filter(l => l[1] === (u[3] || uname) || l[1] === (u[0] || uname));
-                    let uLeaves = leaveReqs.filter(l => (l[2] === (u[3] || uname) || l[2] === (u[0] || uname)) && (l[10] === 'Approved' || l[9] === 'Approved'));
+                    let sq = fmtNum(q.sick), su = fmtNum(u.sick), sr = fmtNum(rem.sick);
+                    let pq = fmtNum(q.personal), pu = fmtNum(u.personal), pr = fmtNum(rem.personal);
+                    let vq = fmtNum(q.vacation), vu = fmtNum(u.vacation), vr = fmtNum(rem.vacation);
+                    let uu = fmtNum(u.unpaid);
+                    let pendSum = fmtNum((parseFloat(pd.sick)||0) + (parseFloat(pd.personal)||0) + (parseFloat(pd.vacation)||0) + (parseFloat(pd.unpaid)||0));
 
-                    let presentCount = uLogs.filter(l => l[2] && l[2].includes('เข้างาน')).length;
-                    let otCount = uLogs.filter(l => l[2] && l[2].includes('OT')).length;
-                    let lateCount = uLogs.filter(l => {
-                        if (l[2] && l[2].includes('เข้างาน') && !l[2].includes('ลืม') && !l[2].includes('OT')) {
-                            let timePart = l[0] ? l[0].split(' ')[1] : '';
-                            return parseTimeToMinutes(timePart) > parseTimeToMinutes(workConfig.start);
-                        }
-                        return false;
-                    }).length;
+                    qTot.sq += sq; qTot.su += su; qTot.sr += sr;
+                    qTot.pq += pq; qTot.pu += pu; qTot.pr += pr;
+                    qTot.vq += vq; qTot.vu += vu; qTot.vr += vr;
+                    qTot.uu += uu; qTot.pend += pendSum;
 
-                    let leaveDaysCount = uLeaves.reduce((acc, curr) => acc + (parseFloat(curr[6]) || 1), 0);
+                    parts.push(
+                        '   <Row ss:Height="23">' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="Number">' + (idx + 1) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataBold' + alt + '"><Data ss:Type="String">' + escapeXml(item.realname || item.username || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + sq + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + su + '</Data></Cell>' +
+                        '<Cell ss:StyleID="' + (sr < 0 ? 'NegNum' : ('NumC' + alt)) + '"><Data ss:Type="Number">' + sr + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + pq + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + pu + '</Data></Cell>' +
+                        '<Cell ss:StyleID="' + (pr < 0 ? 'NegNum' : ('NumC' + alt)) + '"><Data ss:Type="Number">' + pr + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + vq + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + vu + '</Data></Cell>' +
+                        '<Cell ss:StyleID="' + (vr < 0 ? 'NegNum' : ('NumC' + alt)) + '"><Data ss:Type="Number">' + vr + '</Data></Cell>' +
+                        '<Cell ss:StyleID="NumC' + alt + '"><Data ss:Type="Number">' + uu + '</Data></Cell>' +
+                        '<Cell ss:StyleID="' + (pendSum > 0 ? 'StatusPending' : ('NumC' + alt)) + '"><Data ss:Type="Number">' + pendSum + '</Data></Cell>' +
+                        '</Row>'
+                    );
+                });
 
-                    excelContent += `
-   <Row ss:Height="22">
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="Number">${idx + 1}</Data></Cell>
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${uname}</Data></Cell>
-    <Cell ss:StyleID="DataBold"><Data ss:Type="String">${realName}</Data></Cell>
-    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">${role}</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${presentCount} วัน</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${lateCount} ครั้ง</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${otCount} ครั้ง</Data></Cell>
-    <Cell ss:StyleID="DataCenter"><Data ss:Type="String">${leaveDaysCount} วัน</Data></Cell>
-   </Row>`;
+                parts.push(
+                    '   <Row ss:Height="25">' +
+                    '<Cell ss:MergeAcross="1" ss:StyleID="TotalLabel"><Data ss:Type="String">รวมทั้งสิ้น (' + quotaList.length + ' คน) :</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.sq) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.su) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.sr) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.pq) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.pu) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.pr) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.vq) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.vu) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.vr) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.uu) + '</Data></Cell>' +
+                    '<Cell ss:StyleID="TotalNum"><Data ss:Type="Number">' + fmtNum(qTot.pend) + '</Data></Cell>' +
+                    '</Row>'
+                );
+            }
+            parts.push('  </Table>', buildPrintOptions(true, 6), ' </Worksheet>');
+
+            // ================= SHEET 6: คำขออื่นๆ =================
+            parts.push(
+                ' <Worksheet ss:Name="คำขออื่นๆ">',
+                '  <Table>',
+                '   <Column ss:Width="112"/>',
+                '   <Column ss:Width="128"/>',
+                '   <Column ss:Width="165"/>',
+                '   <Column ss:Width="130"/>',
+                '   <Column ss:Width="160"/>',
+                '   <Column ss:Width="105"/>',
+                '   <Column ss:Width="215"/>',
+                '   <Column ss:Width="130"/>',
+                '   <Column ss:Width="95"/>',
+                '   <Column ss:Width="105"/>'
+            );
+            pushLetterhead(parts, 9, 'รายงานประวัติการยื่นคำขออื่นๆ');
+            parts.push(
+                '   <Row ss:Height="28">' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">รหัสคำขอ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">วันที่ยื่นคำขอ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">ชื่อ-นามสกุลพนักงาน</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">หมวดหมู่</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderTeal"><Data ss:Type="String">หัวข้อ / เรื่อง</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">วันที่เกี่ยวข้อง</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">รายละเอียด / เหตุผล</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderSlate"><Data ss:Type="String">ผู้อนุมัติ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderNavy"><Data ss:Type="String">สถานะ</Data></Cell>' +
+                '<Cell ss:StyleID="HeaderBlue"><Data ss:Type="String">เอกสารแนบ</Data></Cell>' +
+                '</Row>'
+            );
+
+            if (otherReqs.length === 0) {
+                parts.push('   <Row ss:Height="24"><Cell ss:MergeAcross="9" ss:StyleID="DataC"><Data ss:Type="String">ไม่มีรายการคำขออื่นๆ ในช่วงเวลาที่เลือก</Data></Cell></Row>');
+            } else {
+                otherReqs.forEach((o, idx) => {
+                    let alt = (idx % 2 === 1) ? 'Alt' : '';
+                    let sm = statusMeta(o.hr_status || o.emp_status);
+                    let approver = formatApproverText(o.approved_by, o.target_approver);
+                    let imgUrl = o.file_url || '-';
+                    let fullImgUrl = isValidImageUrl(imgUrl) ? escapeXml(getFullImageUrl(imgUrl)) : '-';
+
+                    parts.push(
+                        '   <Row ss:Height="24">' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(o.id || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(o.date || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataBold' + alt + '"><Data ss:Type="String">' + escapeXml(o.username || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(o.category || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(o.title || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(o.target_date || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataL' + alt + '"><Data ss:Type="String">' + escapeXml(o.reason || '-') + '</Data></Cell>' +
+                        '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">' + escapeXml(approver) + '</Data></Cell>' +
+                        '<Cell ss:StyleID="' + sm.style + '"><Data ss:Type="String">' + sm.text + '</Data></Cell>' +
+                        (fullImgUrl !== '-'
+                            ? '<Cell ss:StyleID="LinkStyle" ss:HRef="' + fullImgUrl + '"><Data ss:Type="String">เปิดดูเอกสาร</Data></Cell>'
+                            : '<Cell ss:StyleID="DataC' + alt + '"><Data ss:Type="String">-</Data></Cell>') +
+                        '</Row>'
+                    );
                 });
             }
+            parts.push('  </Table>', buildPrintOptions(true, 5), ' </Worksheet>');
 
-            excelContent += `
-  </Table>
- </Worksheet>
-</Workbook>`;
+            parts.push('</Workbook>');
 
+            let excelContent = parts.join('\n');
             let blob = new Blob(['\uFEFF' + excelContent], { type: 'application/vnd.ms-excel;charset=utf-8' });
             let link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
@@ -7570,6 +7892,7 @@
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            setTimeout(() => { try { URL.revokeObjectURL(link.href); } catch (e) {} }, 2000);
         })
         .catch(err => {
             console.error("Export Excel Error:", err);
