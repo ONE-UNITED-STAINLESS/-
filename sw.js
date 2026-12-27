@@ -1,4 +1,4 @@
-const CACHE_NAME = 'checkin-pwa-v8';
+const CACHE_NAME = 'checkin-pwa-v10';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -20,11 +20,28 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  // Network-first strategy for instant app updates
+  if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
+    return;
+  }
+
+  const reqUrl = new URL(event.request.url);
+  const isApi = reqUrl.pathname.includes('/api') || reqUrl.pathname.includes('/checkin-api');
+  if (isApi) return;
+
+  const isHtmlOrNav = event.request.mode === 'navigate' ||
+    reqUrl.pathname === '/' ||
+    reqUrl.pathname.endsWith('.html') ||
+    reqUrl.pathname.endsWith('sw.js');
+
+  // Always bypass HTTP disk cache for HTML/navigation so updates show immediately
+  const fetchPromise = isHtmlOrNav
+    ? fetch(event.request.url, { cache: 'no-store' })
+    : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    fetchPromise
       .then(response => {
-        if (response && response.status === 200 && event.request.method === 'GET' && event.request.url.startsWith('http')) {
+        if (response && response.status === 200 && !reqUrl.pathname.endsWith('sw.js')) {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
         }
@@ -63,7 +80,7 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const targetUrl = event.notification.data ? event.notification.data.url : './';
-  
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {
@@ -72,7 +89,7 @@ self.addEventListener('notificationclick', event => {
         }
       }
       if (clients.openWindow) {
-        return clients.openWindow(targetUrl);
+        return client.openWindow(targetUrl);
       }
     })
   );
