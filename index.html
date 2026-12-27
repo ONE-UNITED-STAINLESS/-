@@ -1228,6 +1228,14 @@
                 <label style="font-weight:600; font-size: 14px;">เลือกพนักงาน:</label>
                 <select id="hrCalUserSelect" onchange="renderHrCalendar()"></select>
             </div>
+            <!-- สรุปสิทธิ์วันลาคงเหลือประจำปีของพนักงานที่เลือก -->
+            <div id="hrLeaveQuotaBox" class="hidden" style="margin-bottom: 14px;">
+                <div class="quota-section-head" style="margin-top:0;">
+                    <span style="font-size:14px; font-weight:700; color:var(--navy);">📋 สิทธิ์วันลาคงเหลือปี <span id="hrQuotaYearLabel">2569</span></span>
+                    <button type="button" class="btn-grey" onclick="openHrCalendarQuotaDetail()" style="padding:4px 10px; font-size:11.5px; margin:0; background:var(--navy-mid); width:auto;">ดูรายละเอียด / จัดการ ▶</button>
+                </div>
+                <div id="hrLeaveQuotaStrip" class="quota-grid"></div>
+            </div>
             <!-- ส่วนเพิ่ม: สถิติรายเดือน HR แบบกะทัดรัด -->
             <div id="hrStatsBox" class="hidden" style="margin-bottom: 10px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -5235,7 +5243,7 @@
             (d.data || []).forEach(u => {
                 if(u[0]) {
                     let name = u[3] ? u[3] : u[0];
-                    opts.push(`<option value="${name}">${name}</option>`);
+                    opts.push(`<option value="${String(name).replace(/"/g, '&quot;')}" data-username="${String(u[0]).replace(/"/g, '&quot;')}">${name}</option>`);
                 }
             });
             sel.innerHTML = opts.join('');
@@ -5256,14 +5264,115 @@
     }
     
     // อัปเดตใหม่: ให้ซ่อนกล่องสถิติเมื่อยังไม่ได้เลือกพนักงาน
+    let hrQuotaReqSeq = 0;
+    let hrLastQuotaKey = '';
+    let hrCurrentQuotaUser = '';
+
+    function loadHrSelectedLeaveBalance(displayUser, rawUsername, yearNum, force = false) {
+        const box = document.getElementById('hrLeaveQuotaBox');
+        const strip = document.getElementById('hrLeaveQuotaStrip');
+        const yLabel = document.getElementById('hrQuotaYearLabel');
+        if (!box || !strip) return;
+
+        const targetUser = rawUsername || displayUser;
+        if (!targetUser) {
+            box.classList.add('hidden');
+            strip.innerHTML = '';
+            hrLastQuotaKey = '';
+            hrCurrentQuotaUser = '';
+            return;
+        }
+
+        const yr = parseInt(yearNum, 10) || new Date().getFullYear();
+        const key = targetUser + '__' + yr;
+        if (yLabel) yLabel.innerText = yr + 543;
+        box.classList.remove('hidden');
+
+        if (!force && hrLastQuotaKey === key && strip.innerHTML.trim() !== '') {
+            return;
+        }
+
+        hrCurrentQuotaUser = targetUser;
+        const seq = ++hrQuotaReqSeq;
+        strip.innerHTML = '<div style="grid-column:1/-1; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; padding:12px; text-align:center; font-size:12.5px; color:#64748b;">⏳ กำลังโหลดสิทธิ์วันลาคงเหลือ...</div>';
+
+        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({ action: 'get_leave_balance', username: targetUser, year: String(yr) }) })
+        .then(r => r.json())
+        .then(d => {
+            if (seq !== hrQuotaReqSeq) return;
+            if (d && d.status === 'success' && d.data) {
+                const bal = d.data;
+                if (yLabel) yLabel.innerText = (parseInt(bal.year, 10) || yr) + 543;
+                strip.innerHTML = [
+                    buildLeaveQuotaCardHtml('ลาป่วย', '🤒', 'q-sick', '#e11d48', bal.quota.sick, bal.used.sick, bal.pending.sick, bal.remaining.sick, false),
+                    buildLeaveQuotaCardHtml('ลากิจ', '📌', 'q-personal', '#0284c7', bal.quota.personal, bal.used.personal, bal.pending.personal, bal.remaining.personal, false),
+                    buildLeaveQuotaCardHtml('ลาพักร้อน', '🌴', 'q-vacation', '#059669', bal.quota.vacation, bal.used.vacation, bal.pending.vacation, bal.remaining.vacation, false),
+                    buildLeaveQuotaCardHtml('ไม่รับค่าจ้าง', '💸', 'q-unpaid', '#475569', 0, bal.used.unpaid, bal.pending.unpaid, 0, true)
+                ].join('');
+                hrLastQuotaKey = key;
+            } else {
+                strip.innerHTML = '<div style="grid-column:1/-1; background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; padding:10px; text-align:center; font-size:12px; color:#be123c;">ไม่สามารถโหลดข้อมูลสิทธิ์วันลาได้</div>';
+            }
+        })
+        .catch(() => {
+            if (seq !== hrQuotaReqSeq) return;
+            strip.innerHTML = '<div style="grid-column:1/-1; background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; padding:10px; text-align:center; font-size:12px; color:#be123c;">เชื่อมต่อข้อมูลสิทธิ์วันลาไม่สำเร็จ</div>';
+        });
+    }
+
+    function openHrCalendarQuotaDetail() {
+        const sel = document.getElementById('hrCalUserSelect');
+        if (!sel || !sel.value) return;
+        const opt = sel.options[sel.selectedIndex];
+        const rawUser = opt ? (opt.getAttribute('data-username') || '') : '';
+        const dispName = sel.value;
+        const yr = hrCalDate.getFullYear();
+
+        const openFromCache = () => {
+            const idx = (hrQuotasCache || []).findIndex(r =>
+                (rawUser && r.username === rawUser) || r.realname === dispName || r.username === dispName
+            );
+            if (idx >= 0 && typeof openEmpLeaveDetailModalByIndex === 'function') {
+                openEmpLeaveDetailModalByIndex(idx, 'all', 'all');
+                return true;
+            }
+            return false;
+        };
+
+        if (hrQuotasCache && hrQuotasCache.length > 0 && parseInt(hrQuotasCache[0].year, 10) === yr && openFromCache()) {
+            return;
+        }
+
+        fetch(scriptURL, { method: 'POST', body: new URLSearchParams({ action: 'get_all_leave_quotas', year: String(yr) }) })
+        .then(r => r.json())
+        .then(d => {
+            if (d && d.status === 'success' && Array.isArray(d.data)) {
+                hrQuotasCache = d.data;
+                if (!openFromCache()) {
+                    alert('ไม่พบข้อมูลโควต้าของพนักงานคนนี้ (บัญชีผู้ดูแล HR จะไม่มีโควต้าวันลา)');
+                }
+            }
+        })
+        .catch(() => {
+            alert('ไม่สามารถโหลดรายละเอียดโควต้าได้ กรุณาลองใหม่');
+        });
+    }
+
     function renderHrCalendar() { 
-        let user = document.getElementById('hrCalUserSelect').value; 
+        let sel = document.getElementById('hrCalUserSelect');
+        let user = sel ? sel.value : ''; 
         if(!user) { 
             document.getElementById('hrCalendarContainer').innerHTML = '<p class="text-center" style="color:var(--gray); padding:20px;">โปรดเลือกพนักงานเพื่อดูปฏิทินและสถิติ</p>'; 
             if(document.getElementById('hrStatsBox')) document.getElementById('hrStatsBox').classList.add('hidden');
+            if(document.getElementById('hrLeaveQuotaBox')) document.getElementById('hrLeaveQuotaBox').classList.add('hidden');
+            hrLastQuotaKey = '';
+            hrCurrentQuotaUser = '';
             filterHrLogList();
             return; 
         } 
+        let opt = sel.options[sel.selectedIndex];
+        let rawUsername = opt ? (opt.getAttribute('data-username') || '') : '';
+        loadHrSelectedLeaveBalance(user, rawUsername, hrCalDate.getFullYear());
         let userLogs = hrAllLogs.filter(l => l[1] === user); 
         renderCalendar('hrCalendarContainer', userLogs, hrCalDate, true); 
         filterHrLogList();
